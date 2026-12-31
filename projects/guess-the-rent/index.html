@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Seven real Denver-market listings, one clue at a time. Call the rent, then watch the fees pile on.">
+  <meta property="og:title" content="Guess the Denver Rent — PUBLICWORKS">
+  <meta property="og:description" content="Neighborhood, exterior, interior, square footage, amenities. What do you think it rents for?">
+  <meta name="theme-color" content="#D1D1D1">
+  <title>Guess the Denver Rent — PUBLICWORKS</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:           #D1D1D1;
+      --text:         #0F0F0F;
+      --text-mid:     #6E6E6E;
+      --accent:       #0047FF;
+      --alert:        #FF4D00;
+      --panel:        rgba(209, 209, 209, 0.93);
+      --panel-border: rgba(15, 15, 15, 0.14);
+      --frame-bg:     rgba(255, 255, 255, 0.20);
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-mono:    'IBM Plex Mono', 'SF Mono', monospace;
+      --header-h:     52px;
+      --t:            180ms ease-out;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; font-family: var(--font-mono); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; border: none; background: none; font: inherit; color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ── Header ──────────────────────────── */
+    .header {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--header-h); z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.25rem;
+      background: var(--panel);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .header-left { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
+    .back-link { font-size: 0.6875rem; letter-spacing: 0.08em; color: var(--text-mid); transition: color var(--t); white-space: nowrap; }
+    .back-link:hover { color: var(--accent); }
+    .hdivider { width: 1px; height: 14px; background: var(--panel-border); flex-shrink: 0; }
+    .header-title { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-status { font-size: 0.6875rem; letter-spacing: 0.08em; color: var(--text-mid); white-space: nowrap; }
+    .header-status b { font-weight: 500; color: var(--text); }
+
+    /* ── Stage ───────────────────────────── */
+    .stage {
+      max-width: 720px; margin: 0 auto;
+      padding: calc(var(--header-h) + 2.25rem) 1.25rem 3.5rem;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { opacity: 0; animation: fadeUp 420ms ease-out forwards; }
+
+    .kicker {
+      font-size: 0.5625rem; text-transform: uppercase; letter-spacing: 0.16em;
+      color: var(--text-mid); margin-bottom: 1.25rem;
+    }
+    .kicker b { color: var(--text); font-weight: 500; }
+
+    /* ── Dossier chips ───────────────────── */
+    .dossier { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+    .chip {
+      font-size: 0.5625rem; text-transform: uppercase; letter-spacing: 0.1em;
+      padding: 0.3rem 0.55rem;
+      border: 1px solid var(--panel-border); color: var(--text-mid);
+      background: var(--frame-bg);
+    }
+    .chip.hot { border-color: var(--text); color: var(--text); }
+
+    /* ── Clue content ────────────────────── */
+    .hero-word {
+      font-family: var(--font-display);
+      font-size: clamp(2.25rem, 9vw, 4.25rem);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1.02;
+      margin: 0.25rem 0 0.75rem;
+    }
+    .coords { font-size: 0.625rem; letter-spacing: 0.14em; color: var(--text-mid); margin-bottom: 1.5rem; }
+    .flavor { font-size: 0.8125rem; line-height: 1.75; max-width: 34rem; color: var(--text); }
+    .caption { font-size: 0.75rem; line-height: 1.75; color: var(--text); max-width: 34rem; margin-top: 1.125rem; }
+    .caption .cap-label { display: block; font-size: 0.5rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-mid); margin-bottom: 0.375rem; }
+
+    .svg-frame {
+      border: 1px solid var(--panel-border);
+      background: var(--frame-bg);
+      padding: 0.75rem;
+    }
+    .svg-frame svg { display: block; width: 100%; height: auto; }
+
+    /* ── Sqft screen ─────────────────────── */
+    .big-number {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 13vw, 5.5rem);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1;
+    }
+    .big-number small { font-size: 0.35em; font-weight: 500; letter-spacing: 0.02em; color: var(--text-mid); }
+    .compare { margin-top: 1.75rem; max-width: 30rem; }
+    .compare-row { margin-bottom: 0.875rem; }
+    .compare-label { display: flex; justify-content: space-between; font-size: 0.5625rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-mid); margin-bottom: 0.3rem; }
+    .compare-track { height: 14px; border: 1px solid var(--panel-border); background: var(--frame-bg); }
+    .compare-fill { height: 100%; background: var(--text); }
+    .compare-fill.accent { background: var(--accent); }
+
+    /* ── Amenities ───────────────────────── */
+    .amenity-list { list-style: none; max-width: 32rem; }
+    .amenity-list li {
+      display: flex; gap: 0.75rem; align-items: baseline;
+      font-size: 0.75rem; line-height: 1.6;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .amenity-list li::before { content: '+'; font-weight: 700; color: var(--accent); }
+
+    /* ── Guess screen ────────────────────── */
+    .question {
+      font-family: var(--font-display);
+      font-size: clamp(1.375rem, 4.5vw, 2rem);
+      font-weight: 500; letter-spacing: -0.02em; line-height: 1.25;
+      margin-bottom: 0.5rem; max-width: 30rem;
+    }
+    .question-sub { font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-mid); margin-bottom: 2rem; }
+
+    .guess-readout {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 14vw, 5.5rem);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .guess-readout small { font-size: 0.3em; font-weight: 500; color: var(--text-mid); letter-spacing: 0.04em; }
+
+    .slider-row { display: flex; align-items: center; gap: 0.75rem; max-width: 34rem; }
+    .nudge {
+      font-size: 0.75rem; font-weight: 500;
+      border: 1px solid var(--text); padding: 0.4rem 0.7rem;
+      transition: all var(--t); flex-shrink: 0;
+      user-select: none; -webkit-user-select: none;
+    }
+    .nudge:hover { color: var(--accent); border-color: var(--accent); }
+
+    input[type="range"] { flex: 1; -webkit-appearance: none; appearance: none; height: 2px; background: var(--text); outline-offset: 6px; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1.5px var(--accent); cursor: grab;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1.5px var(--accent); cursor: grab;
+    }
+    .slider-bounds { display: flex; justify-content: space-between; max-width: 34rem; font-size: 0.5625rem; color: var(--text-mid); letter-spacing: 0.1em; margin-top: 0.5rem; }
+
+    /* ── Reveal screen ───────────────────── */
+    .reveal-label { font-size: 0.5625rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-mid); margin-bottom: 0.375rem; }
+    .reveal-rent {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 14vw, 5.5rem);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 1rem;
+    }
+    .verdict { font-size: 0.75rem; line-height: 1.7; margin-bottom: 0.4rem; }
+    .verdict b { font-weight: 700; }
+    .tier-tag {
+      display: inline-block; font-size: 0.5625rem; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.12em;
+      padding: 0.25rem 0.5rem; margin-bottom: 1.5rem;
+      color: var(--bg); background: var(--text);
+    }
+    .tier-tag.good { background: var(--accent); }
+    .tier-tag.bad  { background: var(--alert); }
+
+    .meter { max-width: 34rem; margin: 0.5rem 0 2rem; }
+    .meter-track { position: relative; height: 2px; background: var(--text); margin: 2.25rem 0; }
+    .meter-pin { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; }
+    .meter-pin.you    { background: var(--accent); }
+    .meter-pin.asking { background: var(--text); }
+    .meter-tag { position: absolute; transform: translateX(-50%); font-size: 0.5rem; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
+    .meter-tag.you    { bottom: 14px; color: var(--accent); }
+    .meter-tag.asking { top: 14px; color: var(--text); }
+
+    .ledger { max-width: 34rem; border-top: 1px solid var(--text); margin-top: 0.5rem; }
+    .ledger-head { font-size: 0.5625rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-mid); padding: 0.75rem 0 0.25rem; }
+    .ledger-row {
+      display: flex; justify-content: space-between; gap: 1rem; align-items: baseline;
+      font-size: 0.6875rem; line-height: 1.5;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .ledger-row .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ledger-row.fee .amt { color: var(--alert); font-weight: 500; }
+    .ledger-row.zero .amt { color: var(--text-mid); }
+    .ledger-row.total { border-bottom: none; border-top: 2px solid var(--text); font-weight: 700; font-size: 0.8125rem; padding-top: 0.75rem; }
+    .ledger-note { font-size: 0.5625rem; color: var(--text-mid); line-height: 1.7; margin-top: 0.75rem; max-width: 34rem; }
+
+    /* ── Buttons / footer row ────────────── */
+    .advance-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: auto; padding-top: 2.5rem; }
+    .clue-dots { display: flex; gap: 6px; }
+    .clue-dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--text-mid); }
+    .clue-dot.done { background: var(--text); border-color: var(--text); }
+    .clue-dot.now  { background: var(--accent); border-color: var(--accent); }
+
+    .btn {
+      font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 500;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 0.8rem 1.5rem;
+      border: 1px solid var(--text);
+      transition: all var(--t);
+      user-select: none; -webkit-user-select: none;
+    }
+    .btn:hover { color: var(--accent); border-color: var(--accent); }
+    .btn.primary { background: var(--text); color: var(--bg); }
+    .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── Intro ───────────────────────────── */
+    .intro-number { font-size: 0.625rem; letter-spacing: 0.2em; color: var(--text-mid); margin-bottom: 1rem; }
+    .intro-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 10vw, 4.75rem);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1.02;
+      margin-bottom: 1.5rem;
+    }
+    .intro-body { font-size: 0.8125rem; line-height: 1.8; max-width: 33rem; margin-bottom: 1rem; }
+    .intro-rules { list-style: none; max-width: 33rem; margin: 1.5rem 0 2.5rem; }
+    .intro-rules li { display: flex; gap: 0.75rem; font-size: 0.6875rem; line-height: 1.7; padding: 0.45rem 0; border-bottom: 1px solid var(--panel-border); color: var(--text); }
+    .intro-rules li span:first-child { color: var(--accent); font-weight: 700; }
+    .fineprint { font-size: 0.5625rem; color: var(--text-mid); line-height: 1.8; margin-top: 1.5rem; max-width: 33rem; }
+
+    /* ── Results ─────────────────────────── */
+    .result-headline {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 5.5vw, 2.5rem);
+      font-weight: 700; letter-spacing: -0.025em; line-height: 1.2;
+      max-width: 36rem; margin-bottom: 0.875rem;
+    }
+    .result-headline em { font-style: normal; color: var(--alert); }
+    .result-headline em.over { color: var(--accent); }
+    .result-percentile { font-size: 0.8125rem; line-height: 1.7; max-width: 34rem; margin-bottom: 2rem; }
+    .result-percentile b { font-weight: 700; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 2rem; }
+    .stat-tile { border: 1px solid var(--panel-border); background: var(--frame-bg); padding: 0.875rem 0.875rem 0.75rem; }
+    .stat-tile .stat-label { font-size: 0.5rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-mid); margin-bottom: 0.4rem; }
+    .stat-tile .stat-value { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat-tile .stat-value small { font-size: 0.55em; color: var(--text-mid); font-weight: 500; }
+
+    .result-table-wrap { overflow-x: auto; margin-bottom: 1.5rem; border: 1px solid var(--panel-border); background: var(--frame-bg); }
+    .result-table { width: 100%; border-collapse: collapse; font-size: 0.625rem; min-width: 480px; }
+    .result-table th {
+      text-align: left; font-weight: 400; font-size: 0.5rem; text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--text-mid); padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--text);
+    }
+    .result-table th.num, .result-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .result-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--panel-border); }
+    .result-table tr:last-child td { border-bottom: none; }
+    .result-table .miss-under { color: var(--alert); }
+    .result-table .miss-over  { color: var(--accent); }
+    .result-table .hood { font-weight: 500; }
+    .result-table .sub { color: var(--text-mid); }
+
+    .result-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .copy-note { font-size: 0.5625rem; color: var(--text-mid); letter-spacing: 0.08em; }
+
+    /* ── Responsive ──────────────────────── */
+    @media (max-width: 560px) {
+      .header { padding: 0 0.875rem; }
+      .header-title { display: none; }
+      .advance-row { flex-direction: column-reverse; align-items: stretch; }
+      .advance-row .btn { width: 100%; text-align: center; }
+      .clue-dots { justify-content: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+      .fade-in { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-left">
+      <a href="../../" class="back-link">← PUBLICWORKS</a>
+      <div class="hdivider"></div>
+      <div class="header-title">Guess the Denver Rent</div>
+    </div>
+    <div class="header-status" id="status"></div>
+  </header>
+
+  <main class="stage" id="stage"></main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ────────────────────────────────────────
+      //  Constants
+      // ────────────────────────────────────────
+      var INK = '#0F0F0F', MID = 'rgba(15,15,15,0.28)', SOFT = 'rgba(15,15,15,0.12)',
+          GLASS = 'rgba(15,15,15,0.10)', BG = '#D1D1D1', AC = '#0047FF', AL = '#FF4D00';
+
+      var SLIDER_MIN = 600, SLIDER_MAX = 6000, SLIDER_STEP = 25, SLIDER_START = 2000;
+      var DENVER_MEDIAN_SQFT = 854; // median Denver apartment size
+      var MAX_PTS = 1000;
+      var CLUE_NAMES = ['The Neighborhood', 'The Exterior', 'The Interior', 'Square Footage', 'The Amenities'];
+
+      // ────────────────────────────────────────
+      //  SVG helpers
+      // ────────────────────────────────────────
+      function svgWrap(inner, vb) {
+        return '<svg viewBox="' + (vb || '0 0 340 210') + '" xmlns="http://www.w3.org/2000/svg" role="img">' + inner + '</svg>';
+      }
+      function ln(x1, y1, x2, y2, stroke, w) {
+        return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (stroke || INK) + '" stroke-width="' + (w || 1.2) + '"/>';
+      }
+      function rc(x, y, w, h, opts) {
+        opts = opts || {};
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' +
+          ' fill="' + (opts.fill || 'none') + '"' +
+          ' stroke="' + (opts.stroke === undefined ? INK : opts.stroke) + '"' +
+          ' stroke-width="' + (opts.sw === undefined ? 1.2 : opts.sw) + '"' +
+          (opts.dash ? ' stroke-dasharray="4 3"' : '') + '/>';
+      }
+      function win(x, y, w, h) {
+        return rc(x, y, w, h, { fill: GLASS }) + ln(x + w / 2, y, x + w / 2, y + h, MID, 0.8);
+      }
+      function winRow(x, y, cols, w, h, gap) {
+        var s = '';
+        for (var i = 0; i < cols; i++) s += win(x + i * (w + gap), y, w, h);
+        return s;
+      }
+      function ground() { return ln(10, 188, 330, 188, INK, 1.6); }
+      function mountains() {
+        return '<polyline points="12,126 40,100 62,116 92,92 118,112 142,102 160,114" fill="none" stroke="' + MID + '" stroke-width="1.1"/>';
+      }
+      function tree(x, scale) {
+        var s = scale || 1;
+        return ln(x, 188, x, 188 - 26 * s, INK, 1.4) +
+          '<circle cx="' + x + '" cy="' + (188 - 36 * s) + '" r="' + 15 * s + '" fill="' + GLASS + '" stroke="' + INK + '" stroke-width="1.3"/>';
+      }
+      var BRICK_DEF = '<defs><pattern id="brick" width="14" height="8" patternUnits="userSpaceOnUse">' +
+        '<path d="M0 0h14M0 4h14M0 8h14M7 0v4M3.5 4v4M10.5 4v4" stroke="rgba(15,15,15,0.16)" stroke-width="0.7" fill="none"/>' +
+        '</pattern><pattern id="lap" width="8" height="5" patternUnits="userSpaceOnUse">' +
+        '<path d="M0 5H8" stroke="rgba(15,15,15,0.14)" stroke-width="0.7"/>' +
+        '</pattern></defs>';
+
+      // ────────────────────────────────────────
+      //  Facades — one per property style
+      // ────────────────────────────────────────
+      var FACADES = {
+
+        walkup: function () { // Capitol Hill 1905 brick walk-up
+          var s = BRICK_DEF;
+          s += rc(92, 36, 156, 9, { fill: INK, stroke: 'none' });          // cornice
+          s += rc(100, 45, 140, 143, { fill: 'url(#brick)', sw: 1.8 });    // body
+          s += ln(100, 93, 240, 93, MID, 0.9) + ln(100, 141, 240, 141, MID, 0.9);
+          s += winRow(114, 55, 3, 26, 28, 17);                             // fl 3
+          s += winRow(114, 103, 3, 26, 28, 17);                            // fl 2
+          s += win(114, 150, 26, 26) + win(200, 150, 26, 26);              // fl 1
+          s += rc(157, 148, 26, 40, { fill: AC, sw: 1.4 });                // door
+          s += ln(170, 158, 170, 178, BG, 1.2);                            // door seam
+          s += rc(150, 184, 40, 4, { fill: SOFT, sw: 1 });                 // stoop
+          // no-parking sign
+          s += ln(56, 188, 56, 148, INK, 1.4) + rc(48, 138, 16, 12, { fill: AL, sw: 1.2 });
+          s += tree(296, 1.05);
+          return svgWrap(s + ground());
+        },
+
+        midrise: function () { // Five Points 2016 mid-rise
+          var s = rc(84, 34, 172, 6, { fill: INK, stroke: 'none' });       // parapet
+          s += rc(88, 40, 164, 148, { fill: 'none', sw: 1.8 });
+          s += rc(88, 40, 12, 116, { fill: AC, stroke: INK, sw: 1.2 });    // accent stripe
+          for (var f = 0; f < 4; f++) {
+            var y = 46 + f * 29;
+            s += winRow(110, y, 4, 26, 20, 8);
+            var bx = (f % 2 === 0) ? 144 : 178;                            // juliet balcony
+            s += ln(bx - 2, y + 22, bx + 28, y + 22, INK, 1.5);
+            s += ln(bx + 3, y + 22, bx + 3, y + 25, INK, 1) + ln(bx + 13, y + 22, bx + 13, y + 25, INK, 1) + ln(bx + 23, y + 22, bx + 23, y + 25, INK, 1);
+          }
+          s += rc(104, 152, 132, 5, { fill: INK, stroke: 'none' });        // canopy
+          s += rc(146, 157, 48, 31, { fill: GLASS, sw: 1.4 });             // glass entry
+          s += ln(170, 157, 170, 188, INK, 1) + win(110, 162, 26, 20) + win(204, 162, 26, 20);
+          s += tree(48, 0.9);
+          return svgWrap(s + ground());
+        },
+
+        fiveOverOne: function () { // RiNo 5-over-1
+          // construction crane in the background
+          var s = ln(46, 188, 46, 58, MID, 1.2) + ln(14, 66, 130, 52, MID, 1.2) +
+            ln(46, 58, 14, 66, MID, 1) + ln(96, 56, 96, 84, MID, 0.9) + rc(92, 84, 8, 6, { stroke: MID, sw: 0.9 });
+          s += rc(70, 52, 230, 6, { fill: INK, stroke: 'none' });          // parapet
+          s += rc(70, 58, 230, 130, { fill: 'none', sw: 1.8 });
+          s += rc(196, 58, 34, 100, { fill: AC, stroke: INK, sw: 1.2 });   // accent bay
+          for (var f = 0; f < 4; f++) {
+            var y = 64 + f * 25;
+            s += winRow(80, y, 6, 26, 16, 10);
+          }
+          // ground-floor retail
+          s += ln(70, 158, 300, 158, INK, 1.4);
+          for (var g = 0; g < 4; g++) s += rc(80 + g * 50, 164, 40, 24, { fill: GLASS, sw: 1.3 });
+          s += rc(232, 164, 26, 24, { fill: AL, sw: 1.3 });                // mural-painted door
+          // roof deck rail
+          s += ln(76, 46, 150, 46, INK, 1.2);
+          for (var r = 0; r < 8; r++) s += ln(78 + r * 10, 46, 78 + r * 10, 52, INK, 0.9);
+          return svgWrap(s + ground());
+        },
+
+        ranch: function () { // Montbello '72 ranch
+          var s = BRICK_DEF + mountains();
+          s += '<polygon points="44,132 149,98 254,132" fill="' + BG + '" stroke="' + INK + '" stroke-width="1.8"/>';
+          s += rc(168, 104, 18, 11, { sw: 1.2, fill: BG });                // swamp cooler
+          s += ln(177, 115, 177, 122, INK, 1);
+          s += rc(54, 132, 190, 56, { fill: 'url(#lap)', sw: 1.8 });       // body
+          s += win(72, 144, 32, 24) + win(194, 144, 32, 24);
+          s += rc(138, 145, 24, 43, { fill: AC, sw: 1.4 });                // door
+          s += ln(244, 140, 302, 146, INK, 1.6);                          // garage roof
+          s += rc(244, 146, 58, 42, { fill: 'url(#lap)', sw: 1.6 });       // garage
+          s += rc(252, 154, 42, 34, { fill: GLASS, sw: 1.3 });             // garage door
+          s += ln(252, 165, 294, 165, MID, 0.9) + ln(252, 176, 294, 176, MID, 0.9);
+          // fence
+          for (var p = 0; p < 4; p++) s += ln(16 + p * 10, 176, 16 + p * 10, 188, INK, 1.1);
+          s += ln(12, 179, 48, 179, INK, 1);
+          s += tree(322, 0.75);
+          return svgWrap(s + ground());
+        },
+
+        townhome: function () { // LoHi skinny townhome
+          var s = rc(66, 64, 60, 124, { stroke: MID, sw: 1.2 });           // neighbor L
+          s += rc(214, 64, 60, 124, { stroke: MID, sw: 1.2 });             // neighbor R
+          s += rc(126, 48, 88, 140, { fill: 'none', sw: 1.8 });            // main
+          // roof deck
+          s += ln(128, 40, 192, 40, INK, 1.3);
+          for (var r = 0; r < 7; r++) s += ln(130 + r * 10, 40, 130 + r * 10, 48, INK, 0.9);
+          s += rc(192, 32, 22, 16, { fill: BG, sw: 1.4 });                 // stair popup
+          // floors
+          s += ln(126, 95, 214, 95, MID, 0.9) + ln(126, 142, 214, 142, MID, 0.9);
+          s += rc(134, 56, 50, 30, { fill: GLASS, sw: 1.3 });              // fl3 window
+          s += rc(190, 56, 16, 30, { fill: AC, stroke: INK, sw: 1.2 });    // accent panel
+          s += rc(134, 103, 72, 30, { fill: GLASS, sw: 1.3 });             // fl2 window wall
+          s += ln(158, 103, 158, 133, MID, 0.9) + ln(182, 103, 182, 133, MID, 0.9);
+          s += rc(132, 150, 46, 38, { fill: GLASS, sw: 1.3 });             // garage door
+          s += ln(132, 162, 178, 162, MID, 0.9) + ln(132, 174, 178, 174, MID, 0.9);
+          s += rc(186, 152, 20, 36, { fill: AC, sw: 1.3 });                // entry
+          return svgWrap(s + ground());
+        },
+
+        luxury: function () { // Cherry Creek glass + limestone
+          var s = rc(98, 20, 144, 7, { fill: INK, stroke: 'none' });       // parapet
+          s += rc(104, 27, 132, 161, { fill: 'none', sw: 1.8 });
+          for (var f = 0; f < 5; f++) {
+            var y = 33 + f * 26;
+            s += winRow(112, y, 3, 36, 17, 4);
+            s += ln(108, y + 21, 232, y + 21, INK, 1.1);                   // balcony rail
+          }
+          // ground: awning + entry + hedges
+          s += rc(150, 163, 40, 25, { fill: AC, sw: 1.4 });                // doors
+          s += ln(170, 163, 170, 188, BG, 1.2);
+          s += '<polygon points="142,158 198,158 204,148 136,148" fill="' + AL + '" stroke="' + INK + '" stroke-width="1.2"/>';
+          s += ln(142, 158, 142, 188, INK, 1.1) + ln(198, 158, 198, 188, INK, 1.1);
+          s += rc(112, 172, 24, 16, { fill: GLASS, sw: 1.3 }) + rc(204, 172, 24, 16, { fill: GLASS, sw: 1.3 });
+          s += ln(112, 178, 136, 178, MID, 0.8) + ln(204, 178, 228, 178, MID, 0.8);
+          s += tree(64, 1) + tree(288, 1);
+          return svgWrap(s + ground());
+        },
+
+        bungalow: function () { // Wash Park 1926 bungalow
+          var s = BRICK_DEF + mountains();
+          s += rc(206, 92, 13, 32, { fill: 'url(#brick)', sw: 1.4 });      // chimney
+          s += '<polygon points="82,124 170,84 258,124" fill="' + BG + '" stroke="' + INK + '" stroke-width="1.8"/>';
+          s += rc(150, 100, 40, 20, { fill: BG, sw: 1.4 });                // dormer
+          s += win(160, 104, 20, 12);
+          s += rc(94, 124, 152, 64, { fill: 'url(#brick)', sw: 1.8 });     // body
+          s += rc(88, 132, 164, 7, { fill: BG, sw: 1.5 });                 // porch roof
+          s += rc(100, 139, 11, 49, { fill: 'url(#brick)', sw: 1.3 });     // porch posts
+          s += rc(229, 139, 11, 49, { fill: 'url(#brick)', sw: 1.3 });
+          s += win(118, 148, 28, 26) + win(196, 148, 28, 26);
+          s += rc(158, 146, 24, 42, { fill: AC, sw: 1.4 });                // door
+          s += rc(150, 184, 40, 4, { fill: SOFT, sw: 1 });                 // steps
+          s += tree(310, 1.15) + tree(48, 0.8);
+          return svgWrap(s + ground());
+        }
+      };
+
+      // ────────────────────────────────────────
+      //  Floor-plan renderer (rooms in feet)
+      // ────────────────────────────────────────
+      function planSVG(plan) {
+        var VW = 340, VH = 230, scale = Math.min(280 / plan.w, 168 / plan.h);
+        var ox = (VW - plan.w * scale) / 2, oy = 16 + (176 - plan.h * scale) / 2;
+        var s = '';
+        plan.rooms.forEach(function (r) {
+          var x = ox + r.x * scale, y = oy + r.y * scale, w = r.w * scale, h = r.h * scale;
+          s += rc(x, y, w, h, { sw: 1.1, dash: !!r.dash, stroke: r.dash ? MID : INK });
+          var cx = x + w / 2, cy = y + h / 2;
+          var fs = Math.min(7.5, (w - 4) / (r.label.length * 0.62));
+          s += '<text x="' + cx + '" y="' + (cy + (r.dim ? -1 : 2)) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="' + fs.toFixed(1) + '" letter-spacing="0.6" fill="' + (r.dash ? MID : INK) + '">' + r.label + '</text>';
+          if (r.dim) s += '<text x="' + cx + '" y="' + (cy + 8) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6" fill="' + MID.replace('0.28', '0.55') + '">' + r.dim + '</text>';
+        });
+        s += rc(ox, oy, plan.w * scale, plan.h * scale, { sw: 2.4 });      // outer wall
+        // north arrow
+        s += '<circle cx="316" cy="24" r="9" fill="none" stroke="' + MID + '" stroke-width="1"/>' +
+          ln(316, 30, 316, 18, INK, 1.1) +
+          '<polygon points="316,15 313,21 319,21" fill="' + INK + '"/>' +
+          '<text x="316" y="45" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6" fill="' + MID + '">N</text>';
+        if (plan.note) s += '<text x="' + (VW / 2) + '" y="222" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.5" letter-spacing="1.5" fill="rgba(15,15,15,0.55)">' + plan.note + '</text>';
+        return svgWrap(s, '0 0 340 230');
+      }
+
+      // ────────────────────────────────────────
+      //  The seven listings
+      //  (rents + fee structures typical of the
+      //   Denver market, mid-2026)
+      // ────────────────────────────────────────
+      var PROPERTIES = [
+        {
+          hood: 'Capitol Hill',
+          coords: '39.7331° N · 104.9800° W',
+          flavor: 'Denver’s densest square mile. Gilded-age mansions chopped into studios, sirens on Colfax, and the best people-watching in the city.',
+          type: 'Studio · 1 bath', built: 1905, sqft: 480,
+          facade: 'walkup',
+          extCaption: 'Three stories of 1905 blond brick just off Colfax. Ornate cornice, drafty single-pane windows, fire escape out back. Street parking is a blood sport.',
+          intCaption: 'One room does all of it. Kitchenette along the east wall, murphy-bed hooks still in the plaster, and a bathroom with a clawfoot tub older than your grandparents.',
+          plan: {
+            w: 20, h: 24, note: '480 SQFT · UNIT 3B',
+            rooms: [
+              { x: 0, y: 0, w: 13, h: 24, label: 'LIVING / SLEEP', dim: '13′×24′' },
+              { x: 13, y: 0, w: 7, h: 9, label: 'KITCHEN' },
+              { x: 13, y: 9, w: 7, h: 8, label: 'BATH' },
+              { x: 13, y: 17, w: 7, h: 7, label: 'CLOSET' }
+            ]
+          },
+          amenities: [
+            'Radiator heat — included in rent',
+            'Shared coin laundry in the basement',
+            'No dishwasher · no A/C',
+            'Clawfoot tub (chipped, charming)',
+            'Cats OK — dogs no',
+            'Street parking only (city permit)'
+          ],
+          rent: 1395,
+          ledger: [
+            { label: 'Utilities package (heat · water · trash)', amt: 60 },
+            { label: 'Street parking — city permit, amortized', amt: 2 },
+            { label: 'Move-in fees ÷ 12 ($50 app + $150 admin)', amt: 17 }
+          ]
+        },
+        {
+          hood: 'RiNo',
+          coords: '39.7679° N · 104.9797° W',
+          flavor: 'River North Art District. Ten years ago: warehouses and weeds. Now: murals, food halls, $9 lattes, and a crane on every block.',
+          type: '1 bed · 1 bath', built: 2021, sqft: 710,
+          facade: 'fiveOverOne',
+          extCaption: 'Textbook five-over-one: retail on the ground floor, four stick-built floors of apartments above, and construction still running next door.',
+          intCaption: 'Developer-modern: quartz island, matte-black fixtures, floor-to-ceiling glass in the living room, and a balcony pointed at the skyline.',
+          plan: {
+            w: 26, h: 27, note: '710 SQFT · UNIT 412',
+            rooms: [
+              { x: 0, y: 0, w: 13, h: 15, label: 'LIVING', dim: '13′×15′' },
+              { x: 0, y: 15, w: 13, h: 8, label: 'KITCHEN' },
+              { x: 0, y: 23, w: 13, h: 4, label: 'ENTRY' },
+              { x: 13, y: 0, w: 13, h: 12, label: 'BED', dim: '13′×12′' },
+              { x: 13, y: 12, w: 7, h: 8, label: 'BATH' },
+              { x: 20, y: 12, w: 6, h: 8, label: 'W/D' },
+              { x: 13, y: 20, w: 13, h: 7, label: 'BALCONY', dash: true }
+            ]
+          },
+          amenities: [
+            'Rooftop deck — skyline + mountain views',
+            'Coworking lounge with conference room',
+            'Dog wash station',
+            'Smart locks + package lockers',
+            'In-unit washer/dryer · quartz counters',
+            'Garage parking available (extra)'
+          ],
+          rent: 2195,
+          ledger: [
+            { label: 'Valet trash (mandatory)', amt: 35 },
+            { label: 'Community amenity fee', amt: 30 },
+            { label: 'Utilities billback (RUBS)', amt: 95 },
+            { label: 'Garage parking', amt: 185 },
+            { label: 'Move-in fees ÷ 12 ($65 app + $325 admin)', amt: 33 }
+          ]
+        },
+        {
+          hood: 'Montbello',
+          coords: '39.7852° N · 104.8722° W',
+          flavor: 'Far northeast Denver. Seventies ranch homes, big skies, one of the few places in the city limits a family can still rent a whole house.',
+          type: '3 bed · 2 bath · single-family', built: 1972, sqft: 1420,
+          facade: 'ranch',
+          extCaption: 'Brick-and-siding ranch on a quiet cul-de-sac street. Attached two-car garage, swamp cooler on the roof, fence that needs one weekend of work.',
+          intCaption: 'Original 1972 bones with a 2019 refresh — new carpet, painted cabinets, and a wood-burning fireplace in the living room.',
+          plan: {
+            w: 40, h: 30, note: '1,420 SQFT · GARAGE NOT SHOWN',
+            rooms: [
+              { x: 0, y: 0, w: 16, h: 14, label: 'LIVING', dim: '16′×14′' },
+              { x: 0, y: 14, w: 16, h: 9, label: 'KITCHEN' },
+              { x: 0, y: 23, w: 16, h: 7, label: 'LAUNDRY' },
+              { x: 16, y: 0, w: 13, h: 12, label: 'BED 2', dim: '13′×12′' },
+              { x: 29, y: 0, w: 11, h: 12, label: 'BED 3' },
+              { x: 16, y: 12, w: 24, h: 4, label: 'HALL' },
+              { x: 16, y: 16, w: 12, h: 14, label: 'BED 1', dim: '12′×14′' },
+              { x: 28, y: 16, w: 12, h: 7, label: 'BATH 1' },
+              { x: 28, y: 23, w: 12, h: 7, label: 'BATH 2' }
+            ]
+          },
+          amenities: [
+            'Attached 2-car garage — included',
+            'Fenced backyard on a ~7,000 sqft lot',
+            'Swamp cooler (it mostly works)',
+            'Washer/dryer hookups in laundry room',
+            'Pets negotiable with deposit',
+            'Tenant handles yard + snow'
+          ],
+          rent: 2450,
+          ledger: [
+            { label: 'Parking — 2-car garage included', amt: 0 },
+            { label: 'Tenant-paid utilities (est. gas · electric · water)', amt: 210 },
+            { label: 'Move-in fees ÷ 12 ($40 app)', amt: 3 }
+          ]
+        },
+        {
+          hood: 'Five Points',
+          coords: '39.7554° N · 104.9805° W',
+          flavor: 'The historic heart of Black Denver — the “Harlem of the West” that hosted Ellington and Holiday — now sprouting mid-rises on every corner.',
+          type: '2 bed · 2 bath', built: 2016, sqft: 940,
+          facade: 'midrise',
+          extCaption: 'A 2016 mid-rise with fiber-cement panels and juliet balconies, on a block that was surface parking a decade ago. Welton Street light rail two blocks down.',
+          intCaption: 'Split-bedroom layout, nine-foot ceilings, laminate “wood-style” floors. The finishes are 2016 beige, but both bedrooms fit a queen.',
+          plan: {
+            w: 32, h: 30, note: '940 SQFT · UNIT 208',
+            rooms: [
+              { x: 0, y: 0, w: 14, h: 16, label: 'LIVING', dim: '14′×16′' },
+              { x: 0, y: 16, w: 14, h: 9, label: 'KITCHEN' },
+              { x: 0, y: 25, w: 14, h: 5, label: 'ENTRY' },
+              { x: 14, y: 0, w: 10, h: 13, label: 'BED 1', dim: '10′×13′' },
+              { x: 24, y: 0, w: 8, h: 13, label: 'BED 2' },
+              { x: 14, y: 13, w: 9, h: 8, label: 'BATH 1' },
+              { x: 23, y: 13, w: 9, h: 8, label: 'BATH 2' },
+              { x: 14, y: 21, w: 9, h: 9, label: 'W/D' },
+              { x: 23, y: 21, w: 9, h: 9, label: 'CLOSET' }
+            ]
+          },
+          amenities: [
+            'In-unit washer/dryer',
+            'Fitness room + yoga studio',
+            'Secure bike storage',
+            'Valet trash pickup (mandatory)',
+            'Dogs + cats OK, with pet rent',
+            'Garage parking available (extra)'
+          ],
+          rent: 2395,
+          ledger: [
+            { label: 'Valet trash (mandatory)', amt: 28 },
+            { label: 'Utilities billback (RUBS)', amt: 110 },
+            { label: 'Garage parking', amt: 150 },
+            { label: 'Move-in fees ÷ 12 ($60 app + $250 admin)', amt: 26 }
+          ]
+        },
+        {
+          hood: 'Washington Park',
+          coords: '39.7005° N · 104.9640° W',
+          flavor: 'Bungalow paradise wrapped around Denver’s favorite park. Strollers, paddleboards, and hundred-year-old brick that never goes on sale.',
+          type: '2 bed · 1 bath · single-family', built: 1926, sqft: 1050,
+          facade: 'bungalow',
+          extCaption: 'Classic 1926 brick bungalow — full-width porch, dormer up top, mature maple out front. Two blocks from the park loop.',
+          intCaption: 'Hundred-year-old details: coved ceilings, original oak floors, a built-in china hutch — plus a kitchen updated sometime around 2010.',
+          plan: {
+            w: 28, h: 36, note: '1,050 SQFT + UNFINISHED BASEMENT',
+            rooms: [
+              { x: 0, y: 0, w: 15, h: 13, label: 'LIVING', dim: '15′×13′' },
+              { x: 0, y: 13, w: 15, h: 12, label: 'BED 1', dim: '15′×12′' },
+              { x: 0, y: 25, w: 15, h: 11, label: 'BED 2' },
+              { x: 15, y: 0, w: 13, h: 13, label: 'DINING' },
+              { x: 15, y: 13, w: 13, h: 10, label: 'KITCHEN' },
+              { x: 15, y: 23, w: 13, h: 6, label: 'BATH' },
+              { x: 15, y: 29, w: 13, h: 7, label: 'SUN ROOM' },
+              { x: 0, y: 36, w: 28, h: 6, label: 'PORCH', dash: true }
+            ]
+          },
+          amenities: [
+            'Detached 1-car garage — included',
+            'Unfinished basement with laundry',
+            'Radiator heat + window A/C units',
+            'Fenced yard · sprinkler system',
+            'Dogs OK with deposit',
+            '2 blocks to the park'
+          ],
+          rent: 3100,
+          ledger: [
+            { label: 'Parking — detached garage included', amt: 0 },
+            { label: 'Tenant-paid utilities (est. gas · electric · water)', amt: 180 },
+            { label: 'Move-in fees ÷ 12 ($45 app)', amt: 4 }
+          ]
+        },
+        {
+          hood: 'Highland (LoHi)',
+          coords: '39.7626° N · 105.0113° W',
+          flavor: 'Across the river from downtown. Victorian squares, Michelin-adjacent patios, and absolutely nowhere to park on a Friday.',
+          type: '2 bed · 2.5 bath · townhome', built: 2018, sqft: 1280,
+          facade: 'townhome',
+          extCaption: 'One of three skinny townhomes on what used to be a single Victorian lot. Rooftop deck faces the skyline; the neighbors’ do too.',
+          intCaption: 'Three stories of builder-grade modern. Open main level, waterfall island, and a primary suite that takes up half the top floor.',
+          plan: {
+            w: 26, h: 18, note: 'LEVEL 2 OF 3 · BEDS UP · GARAGE + ENTRY DOWN',
+            rooms: [
+              { x: 0, y: 0, w: 13, h: 18, label: 'LIVING', dim: '13′×18′' },
+              { x: 13, y: 0, w: 13, h: 10, label: 'KITCHEN', dim: '13′×10′' },
+              { x: 13, y: 10, w: 13, h: 8, label: 'DINING' }
+            ]
+          },
+          amenities: [
+            'Private rooftop deck — downtown views',
+            'Attached 1-car garage — included',
+            'In-unit washer/dryer · gas range',
+            'Central A/C',
+            'Small dogs OK',
+            'Three levels · bedrooms on top'
+          ],
+          rent: 3350,
+          ledger: [
+            { label: 'Parking — attached garage included', amt: 0 },
+            { label: 'Tenant-paid utilities (est. gas · electric · water)', amt: 160 },
+            { label: 'Move-in fees ÷ 12 ($50 app + $200 admin)', amt: 21 }
+          ]
+        },
+        {
+          hood: 'Cherry Creek',
+          coords: '39.7169° N · 104.9535° W',
+          flavor: 'Denver’s money. Valet stands, gallery rows, and the softest sidewalks in the city. The mall has a Tesla store and a Tiffany’s.',
+          type: '1 bed + den · 1 bath', built: 2019, sqft: 890,
+          facade: 'luxury',
+          extCaption: 'Eight stories of glass and limestone with a lobby that smells like eucalyptus. Awning, hedges, doorman — the works.',
+          intCaption: 'Wide-plank oak, gas range, marble-look bath, and a den big enough to be an office or a very expensive closet.',
+          plan: {
+            w: 28, h: 30, note: '890 SQFT · UNIT 604',
+            rooms: [
+              { x: 0, y: 0, w: 14, h: 16, label: 'LIVING', dim: '14′×16′' },
+              { x: 0, y: 16, w: 14, h: 9, label: 'KITCHEN' },
+              { x: 0, y: 25, w: 14, h: 5, label: 'ENTRY' },
+              { x: 14, y: 0, w: 14, h: 9, label: 'DEN' },
+              { x: 14, y: 9, w: 14, h: 12, label: 'BED', dim: '14′×12′' },
+              { x: 14, y: 21, w: 8, h: 9, label: 'BATH' },
+              { x: 22, y: 21, w: 6, h: 9, label: 'W.I.C.' }
+            ]
+          },
+          amenities: [
+            'Concierge desk, seven days a week',
+            'Outdoor pool + spa',
+            'Fitness center + Pilates studio',
+            'Wine storage lockers',
+            'Resident lounge with catering kitchen',
+            'Reserved garage parking (extra)'
+          ],
+          rent: 2950,
+          ledger: [
+            { label: 'Community amenity fee', amt: 50 },
+            { label: 'Utilities billback (RUBS)', amt: 120 },
+            { label: 'Reserved garage parking', amt: 225 },
+            { label: 'Move-in fees ÷ 12 ($75 app + $350 admin)', amt: 35 }
+          ]
+        }
+      ];
+
+      var N = PROPERTIES.length;
+      PROPERTIES.forEach(function (p) {
+        p.effective = p.rent + p.ledger.reduce(function (a, l) { return a + l.amt; }, 0);
+      });
+
+      // ────────────────────────────────────────
+      //  State
+      // ────────────────────────────────────────
+      var state = { phase: 'intro', i: 0, clue: 0, guesses: [], points: [] };
+      var stage = document.getElementById('stage');
+      var statusEl = document.getElementById('status');
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ────────────────────────────────────────
+      //  Utils
+      // ────────────────────────────────────────
+      function $(sel) { return stage.querySelector(sel); }
+      function fmt$(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+      function fmtN(n) { return Math.round(n).toLocaleString('en-US'); }
+      function pctErr(guess, rent) { return Math.abs(guess - rent) / rent; }
+      function scoreFor(guess, rent) {
+        return Math.max(0, Math.round(MAX_PTS * (1 - pctErr(guess, rent) / 0.4)));
+      }
+      function tierFor(p) {
+        if (p <= 0.03) return { name: 'Bullseye', cls: 'good', emoji: '🎯' };
+        if (p <= 0.08) return { name: 'Dialed in', cls: 'good', emoji: '🟦' };
+        if (p <= 0.15) return { name: 'Close', cls: '', emoji: '🟦' };
+        if (p <= 0.25) return { name: 'In the zip code', cls: '', emoji: '🟧' };
+        return { name: 'Off the map', cls: 'bad', emoji: '🟥' };
+      }
+      function totalScore() { return state.points.reduce(function (a, b) { return a + b; }, 0); }
+
+      function countUp(el, to, prefix, suffix, dur) {
+        if (reducedMotion) { el.textContent = prefix + fmtN(to) + suffix; return; }
+        var t0 = null;
+        function tick(t) {
+          if (!t0) t0 = t;
+          var k = Math.min(1, (t - t0) / dur);
+          var eased = 1 - Math.pow(1 - k, 3);
+          el.textContent = prefix + fmtN(to * eased) + suffix;
+          if (k < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function delayAttr(ms) {
+        return reducedMotion ? '' : ' style="animation-delay:' + ms + 'ms"';
+      }
+
+      function updateStatus() {
+        if (state.phase === 'intro') { statusEl.innerHTML = 'PW · 013'; return; }
+        if (state.phase === 'results') { statusEl.innerHTML = '<b>' + fmtN(totalScore()) + '</b> PTS'; return; }
+        statusEl.innerHTML = 'PROPERTY <b>' + (state.i + 1) + '</b>/' + N + ' &nbsp;·&nbsp; <b>' + fmtN(totalScore()) + '</b> PTS';
+      }
+
+      function chipsFor(p, upTo) {
+        var all = [
+          p.hood,
+          p.built + ' build',
+          p.type,
+          fmtN(p.sqft) + ' sqft',
+          p.amenities.length + ' amenities'
+        ];
+        var html = '';
+        for (var c = 0; c < upTo; c++) html += '<div class="chip' + (c === upTo - 1 ? ' hot' : '') + '">' + all[c] + '</div>';
+        return html ? '<div class="dossier">' + html + '</div>' : '';
+      }
+
+      function clueDots(current) {
+        var html = '<div class="clue-dots" aria-hidden="true">';
+        for (var c = 0; c < 5; c++) {
+          html += '<div class="clue-dot' + (c < current ? ' done' : c === current ? ' now' : '') + '"></div>';
+        }
+        return html + '</div>';
+      }
+
+      // ────────────────────────────────────────
+      //  Screens
+      // ────────────────────────────────────────
+      function renderIntro() {
+        stage.innerHTML =
+          '<div class="fade-in">' +
+            '<div class="intro-number">PUBLICWORKS · 013 · A GAME</div>' +
+            '<h1 class="intro-title">Guess the<br>Denver Rent</h1>' +
+            '<p class="intro-body">Seven real-market Denver listings — from a Capitol Hill studio to a Cherry Creek high-rise. You get five clues each: the neighborhood, the outside, the inside, the square footage, the amenities. Then you call the asking rent.</p>' +
+            '<p class="intro-body">After you lock your guess, we show what the place <b>actually</b> costs per month — the valet trash, the parking, the “utility billbacks” — the stuff the listing never leads with.</p>' +
+            '<ul class="intro-rules">' +
+              '<li><span>01</span><span>Closer guess, more points. 1,000 max per property, 7,000 for the game.</span></li>' +
+              '<li><span>02</span><span>You’re guessing the advertised asking rent, not the fee-loaded total.</span></li>' +
+              '<li><span>03</span><span>At the end: your average miss, and how you rank against the market.</span></li>' +
+            '</ul>' +
+            '<button class="btn primary" id="go">Show me the first property →</button>' +
+            '<p class="fineprint">Listings are composites of real Denver-market inventory and fee structures, mid-2026 asking rents. Nothing leaves your browser.</p>' +
+          '</div>';
+        $('#go').addEventListener('click', function () {
+          state.phase = 'clue'; state.i = 0; state.clue = 0; render();
+        });
+      }
+
+      function clueBody(p, c) {
+        switch (c) {
+          case 0: return (
+            '<div class="hero-word">' + p.hood + '</div>' +
+            '<div class="coords">' + p.coords + '</div>' +
+            '<p class="flavor">' + p.flavor + '</p>');
+          case 1: return (
+            '<div class="svg-frame">' + FACADES[p.facade]() + '</div>' +
+            '<p class="caption"><span class="cap-label">From the sidewalk</span>' + p.extCaption + '</p>');
+          case 2: return (
+            '<div class="svg-frame">' + planSVG(p.plan) + '</div>' +
+            '<p class="caption"><span class="cap-label">Inside — ' + p.type + '</span>' + p.intCaption + '</p>');
+          case 3: return (
+            '<div class="big-number"><span id="sqft-num">0</span> <small>SQFT</small></div>' +
+            '<div class="compare">' +
+              '<div class="compare-row"><div class="compare-label"><span>This unit</span><span>' + fmtN(p.sqft) + ' sqft</span></div>' +
+                '<div class="compare-track"><div class="compare-fill accent" style="width:' + Math.min(100, p.sqft / Math.max(p.sqft, DENVER_MEDIAN_SQFT) * 100) + '%"></div></div></div>' +
+              '<div class="compare-row"><div class="compare-label"><span>Median Denver apartment</span><span>' + fmtN(DENVER_MEDIAN_SQFT) + ' sqft</span></div>' +
+                '<div class="compare-track"><div class="compare-fill" style="width:' + Math.min(100, DENVER_MEDIAN_SQFT / Math.max(p.sqft, DENVER_MEDIAN_SQFT) * 100) + '%"></div></div></div>' +
+            '</div>');
+          case 4:
+            var items = p.amenities.map(function (a, idx) {
+              return '<li class="fade-in"' + delayAttr(80 * idx) + '>' + a + '</li>';
+            }).join('');
+            return '<ul class="amenity-list">' + items + '</ul>';
+        }
+      }
+
+      function renderClue() {
+        var p = PROPERTIES[state.i], c = state.clue;
+        var last = c === 4;
+        stage.innerHTML =
+          '<div class="screen fade-in">' +
+            '<div class="kicker">Property ' + (state.i + 1) + ' of ' + N + ' &nbsp;·&nbsp; Clue <b>' + (c + 1) + ' of 5</b> — ' + CLUE_NAMES[c] + '</div>' +
+            chipsFor(p, c) +
+            clueBody(p, c) +
+            '<div class="advance-row">' + clueDots(c) +
+              '<button class="btn primary" id="next">' + (last ? 'OK — let me guess →' : 'Next clue →') + '</button>' +
+            '</div>' +
+          '</div>';
+        if (c === 3) countUp($('#sqft-num'), p.sqft, '', '', 800);
+        $('#next').addEventListener('click', function () {
+          if (state.clue < 4) { state.clue++; } else { state.phase = 'guess'; }
+          render();
+        });
+      }
+
+      function renderGuess() {
+        var p = PROPERTIES[state.i];
+        stage.innerHTML =
+          '<div class="screen fade-in">' +
+            '<div class="kicker">Property ' + (state.i + 1) + ' of ' + N + ' &nbsp;·&nbsp; <b>Your call</b></div>' +
+            chipsFor(p, 5) +
+            '<h2 class="question">What do you think it rents for?</h2>' +
+            '<div class="question-sub">Advertised asking rent · per month</div>' +
+            '<div class="guess-readout"><span id="readout">' + fmt$(SLIDER_START) + '</span><small> /MO</small></div>' +
+            '<div class="slider-row">' +
+              '<button class="nudge" id="minus" aria-label="Decrease guess by $25">−25</button>' +
+              '<input type="range" id="slider" min="' + SLIDER_MIN + '" max="' + SLIDER_MAX + '" step="' + SLIDER_STEP + '" value="' + SLIDER_START + '" aria-label="Rent guess in dollars">' +
+              '<button class="nudge" id="plus" aria-label="Increase guess by $25">+25</button>' +
+            '</div>' +
+            '<div class="slider-bounds"><span>' + fmt$(SLIDER_MIN) + '</span><span>' + fmt$(SLIDER_MAX) + '</span></div>' +
+            '<div class="advance-row">' + clueDots(5) +
+              '<button class="btn primary" id="lock">Lock it in →</button>' +
+            '</div>' +
+          '</div>';
+        var slider = $('#slider'), readout = $('#readout');
+        function sync() { readout.textContent = fmt$(+slider.value); }
+        slider.addEventListener('input', sync);
+        $('#minus').addEventListener('click', function () { slider.value = Math.max(SLIDER_MIN, +slider.value - SLIDER_STEP); sync(); });
+        $('#plus').addEventListener('click', function () { slider.value = Math.min(SLIDER_MAX, +slider.value + SLIDER_STEP); sync(); });
+        $('#lock').addEventListener('click', function () {
+          state.guesses[state.i] = +slider.value;
+          state.points[state.i] = scoreFor(+slider.value, p.rent);
+          state.phase = 'reveal'; render();
+        });
+      }
+
+      function renderReveal() {
+        var p = PROPERTIES[state.i];
+        var guess = state.guesses[state.i];
+        var diff = guess - p.rent;
+        var pe = pctErr(guess, p.rent);
+        var tier = tierFor(pe);
+        var pts = state.points[state.i];
+        var last = state.i === N - 1;
+
+        var lo = 500, hi = 6100;
+        function pos(v) { return Math.min(97, Math.max(3, (v - lo) / (hi - lo) * 100)); }
+
+        var ledgerRows = '<div class="ledger-row fade-in"' + delayAttr(1200) + '><span>Advertised rent</span><span class="amt">' + fmt$(p.rent) + '</span></div>';
+        p.ledger.forEach(function (l, idx) {
+          ledgerRows += '<div class="ledger-row fade-in ' + (l.amt === 0 ? 'zero' : 'fee') + '"' + delayAttr(1450 + idx * 250) + '>' +
+            '<span>' + l.label + '</span><span class="amt">' + (l.amt === 0 ? 'included' : '+ ' + fmt$(l.amt)) + '</span></div>';
+        });
+        var totalDelay = 1450 + p.ledger.length * 250 + 150;
+        ledgerRows += '<div class="ledger-row total fade-in"' + delayAttr(totalDelay) + '><span>Effective monthly cost</span><span class="amt">' + fmt$(p.effective) + '</span></div>';
+
+        stage.innerHTML =
+          '<div class="screen fade-in">' +
+            '<div class="kicker">Property ' + (state.i + 1) + ' of ' + N + ' &nbsp;·&nbsp; <b>The answer</b> — ' + p.hood + '</div>' +
+            '<div class="reveal-label">Advertised asking rent</div>' +
+            '<div class="reveal-rent" id="rent-num">$0</div>' +
+            '<p class="verdict fade-in"' + delayAttr(650) + '>You called <b>' + fmt$(guess) + '</b> — ' +
+              (diff === 0 ? '<b>dead on.</b>' : '<b>' + fmt$(Math.abs(diff)) + ' ' + (diff < 0 ? 'under' : 'over') + '</b> (' + (pe * 100).toFixed(0) + '% off).') +
+              ' <b>+' + fmtN(pts) + ' pts</b></p>' +
+            '<div class="tier-tag ' + tier.cls + ' fade-in"' + delayAttr(750) + '>' + tier.name + '</div>' +
+            '<div class="meter fade-in"' + delayAttr(850) + '><div class="meter-track">' +
+              '<div class="meter-pin you" style="left:' + pos(guess) + '%"></div>' +
+              '<div class="meter-tag you" style="left:' + pos(guess) + '%">You · ' + fmt$(guess) + '</div>' +
+              '<div class="meter-pin asking" style="left:' + pos(p.rent) + '%"></div>' +
+              '<div class="meter-tag asking" style="left:' + pos(p.rent) + '%">Asking · ' + fmt$(p.rent) + '</div>' +
+            '</div></div>' +
+            '<div class="ledger fade-in"' + delayAttr(1100) + '>' +
+              '<div class="ledger-head">But here’s what it actually costs</div>' +
+              ledgerRows +
+            '</div>' +
+            '<p class="ledger-note fade-in"' + delayAttr(totalDelay + 200) + '>' + fmt$(p.effective - p.rent) + '/mo more than the number on the listing.</p>' +
+            '<div class="advance-row"><span></span>' +
+              '<button class="btn primary fade-in" id="next"' + delayAttr(totalDelay + 300) + '>' + (last ? 'See your results →' : 'Next property →') + '</button>' +
+            '</div>' +
+          '</div>';
+
+        countUp($('#rent-num'), p.rent, '$', '', 900);
+        $('#next').addEventListener('click', function () {
+          if (last) { state.phase = 'results'; }
+          else { state.i++; state.clue = 0; state.phase = 'clue'; }
+          render();
+        });
+      }
+
+      // ────────────────────────────────────────
+      //  Results
+      // ────────────────────────────────────────
+      function computeResults() {
+        var signed = 0, absPct = 0, hidden = 0;
+        PROPERTIES.forEach(function (p, i) {
+          signed += p.rent - state.guesses[i];
+          absPct += pctErr(state.guesses[i], p.rent);
+          hidden += p.effective - p.rent;
+        });
+        var avgSigned = signed / N;
+        var avgAbsPct = absPct / N;
+        var percentile = Math.min(99, Math.max(1, Math.round(100 / (1 + Math.exp((avgAbsPct - 0.20) / 0.055)))));
+        return {
+          avgSigned: avgSigned,
+          avgAbsPct: avgAbsPct,
+          percentile: percentile,
+          avgHidden: hidden / N,
+          score: totalScore()
+        };
+      }
+
+      function shareText(r) {
+        var squares = PROPERTIES.map(function (p, i) { return tierFor(pctErr(state.guesses[i], p.rent)).emoji; }).join('');
+        var missLine = Math.abs(r.avgSigned) < 25 ? 'AVG MISS: DEAD ON' :
+          'AVG MISS ' + fmt$(Math.abs(r.avgSigned)) + ' (' + (r.avgSigned > 0 ? 'UNDER' : 'OVER') + ')';
+        return 'GUESS THE DENVER RENT — PUBLICWORKS 013\n' +
+          squares + '\n' +
+          'SCORE ' + fmtN(r.score) + ' / ' + fmtN(N * MAX_PTS) + '\n' +
+          missLine + '\n' +
+          'BETTER THAN ' + r.percentile + '% OF PLAYERS';
+      }
+
+      function renderResults() {
+        var r = computeResults();
+
+        var best = 0;
+        try {
+          best = +(localStorage.getItem('pw-guess-rent-best') || 0);
+          if (r.score > best) { localStorage.setItem('pw-guess-rent-best', String(r.score)); }
+        } catch (e) { /* private mode */ }
+        var isPB = r.score > best;
+
+        var headline;
+        if (Math.abs(r.avgSigned) < 25) {
+          headline = 'You called Denver rent almost <em class="over">dead-on</em>.';
+        } else if (r.avgSigned > 0) {
+          headline = 'You underestimated Denver rent by approximately <em>' + fmt$(Math.abs(r.avgSigned)) + '</em> per month.';
+        } else {
+          headline = 'You overestimated Denver rent by approximately <em class="over">' + fmt$(Math.abs(r.avgSigned)) + '</em> per month.';
+        }
+
+        var rows = PROPERTIES.map(function (p, i) {
+          var g = state.guesses[i], d = g - p.rent;
+          var missCls = d < 0 ? 'miss-under' : d > 0 ? 'miss-over' : '';
+          var missTxt = d === 0 ? 'exact' : (d < 0 ? '−' : '+') + fmt$(Math.abs(d)).slice(1);
+          return '<tr>' +
+            '<td><span class="hood">' + p.hood + '</span><br><span class="sub">' + p.type + '</span></td>' +
+            '<td class="num">' + fmt$(p.rent) + '</td>' +
+            '<td class="num">' + fmt$(g) + '</td>' +
+            '<td class="num ' + missCls + '">' + (d === 0 ? missTxt : '$' + missTxt) + '</td>' +
+            '<td class="num">' + fmt$(p.effective) + '</td>' +
+            '<td class="num">' + fmtN(state.points[i]) + '</td>' +
+          '</tr>';
+        }).join('');
+
+        stage.innerHTML =
+          '<div class="screen fade-in">' +
+            '<div class="kicker">Final report &nbsp;·&nbsp; <b>' + N + ' properties scored</b></div>' +
+            '<h2 class="result-headline">' + headline + '</h2>' +
+            '<p class="result-percentile">Your housing-market awareness is better than <b>' + r.percentile + '% of players</b>.' +
+              (isPB && best > 0 ? ' New personal best.' : (best > 0 && r.score < best ? ' Personal best: ' + fmtN(best) + ' pts.' : '')) + '</p>' +
+            '<div class="stat-grid">' +
+              '<div class="stat-tile fade-in"' + delayAttr(100) + '><div class="stat-label">Score</div><div class="stat-value">' + fmtN(r.score) + '<small> / ' + fmtN(N * MAX_PTS) + '</small></div></div>' +
+              '<div class="stat-tile fade-in"' + delayAttr(200) + '><div class="stat-label">Average miss</div><div class="stat-value">' + fmt$(Math.abs(r.avgSigned)) + '<small> ' + (Math.abs(r.avgSigned) < 25 ? '' : r.avgSigned > 0 ? 'under' : 'over') + '</small></div></div>' +
+              '<div class="stat-tile fade-in"' + delayAttr(300) + '><div class="stat-label">Percentile</div><div class="stat-value">' + r.percentile + '<small> th</small></div></div>' +
+              '<div class="stat-tile fade-in"' + delayAttr(400) + '><div class="stat-label">Avg hidden cost</div><div class="stat-value">' + fmt$(r.avgHidden) + '<small> /mo</small></div></div>' +
+            '</div>' +
+            '<div class="result-table-wrap fade-in"' + delayAttr(500) + '><table class="result-table">' +
+              '<thead><tr><th>Property</th><th class="num">Asking</th><th class="num">Your call</th><th class="num">Miss</th><th class="num">True cost</th><th class="num">Pts</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table></div>' +
+            '<p class="ledger-note" style="margin-bottom:1.5rem">Across all seven listings, fees, parking, and utilities added an average of <b>' + fmt$(r.avgHidden) + '/mo</b> that the advertised rent didn’t mention.</p>' +
+            '<div class="result-actions">' +
+              '<button class="btn primary" id="share">Copy results</button>' +
+              '<button class="btn" id="again">Play again</button>' +
+              '<span class="copy-note" id="copy-note"></span>' +
+            '</div>' +
+          '</div>';
+
+        $('#share').addEventListener('click', function () {
+          var txt = shareText(r);
+          function done(ok) { $('#copy-note').textContent = ok ? 'Copied to clipboard' : 'Couldn’t copy — long-press to select'; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); });
+          } else { done(false); }
+        });
+        $('#again').addEventListener('click', function () {
+          state = { phase: 'intro', i: 0, clue: 0, guesses: [], points: [] };
+          render();
+        });
+      }
+
+      // ────────────────────────────────────────
+      //  Router
+      // ────────────────────────────────────────
+      function render() {
+        window.scrollTo(0, 0);
+        updateStatus();
+        switch (state.phase) {
+          case 'intro':   renderIntro();   break;
+          case 'clue':    renderClue();    break;
+          case 'guess':   renderGuess();   break;
+          case 'reveal':  renderReveal();  break;
+          case 'results': renderResults(); break;
+        }
+      }
+
+      // Enter advances whatever the primary action is
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.target.tagName === 'BUTTON') return;
+        var btn = stage.querySelector('.btn.primary');
+        if (btn) { e.preventDefault(); btn.click(); }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

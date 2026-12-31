@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070f21">
+<title>Is Anybody Out There? · PUBLICWORKS</title>
+<meta name="description" content="Send an imaginary radio signal on the day you were born. Find out which of 5,574 nearby stars could have answered by now.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="../../" class="brand"><img src="../../assets/favicon.svg" alt="" width="26" height="26">PUBLICWORKS</a>
+  <nav><button id="restart" hidden>Change year</button><button id="how">How it works</button></nav>
+</header>
+<main>
+  <section id="intro">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="copy">
+      <div class="eyebrow">A thought experiment by Henry Ray</div>
+      <h1>Is Anybody<br><i>Out There?</i></h1>
+      <p>Imagine you sent a radio signal into space the day you were born. Which stars could have answered by now?</p>
+      <form>
+        <label for="birth">Birth year</label>
+        <div class="entry">
+          <input id="birth" inputmode="numeric" type="text" autocomplete="off" maxlength="4" placeholder="YYYY" pattern="[0-9]{4}" required>
+          <button class="action" type="submit">Send my signal <span>↗</span></button>
+        </div>
+      </form>
+      <button id="demo">Try it with the year 2000</button>
+      <p role="alert" id="error"></p>
+    </div>
+  </section>
+
+  <section id="universe" hidden>
+    <div id="stage">
+      <canvas id="map" aria-label="Rotatable 3D map of nearby stars. Use arrow keys to turn and the star controls to select a destination." tabindex="0"></canvas>
+      <div class="mapTools"><span>Drag to rotate · Tap a star</span><button id="save">Save postcard ↓</button></div>
+    </div>
+    <div class="story">
+      <div class="eyebrow" id="mode"></div>
+      <h2 tabindex="-1"><strong id="total"></strong><span id="unit"></span></h2>
+      <p id="caption"></p>
+      <button id="switch" class="action"></button>
+    </div>
+    <div class="target">
+      <div class="starRow">
+        <button id="prev" aria-label="Previous star">←</button>
+        <div><h3 id="name"></h3><div id="distance"></div></div>
+        <button id="next" aria-label="Next star">→</button>
+      </div>
+      <p id="journey"></p>
+      <div class="options">
+        <button id="trip">Watch round trip →</button>
+        <button id="twin">Find my birth star</button>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="timeRow">
+        <button id="run">Pause</button>
+        <div class="track">
+          <input type="range" min="0" max="125" step="any" id="time" aria-label="Years since launch">
+          <div class="dates"><span id="start"></span><span id="end"></span></div>
+        </div>
+        <button id="today">Today</button>
+      </div>
+      <div id="readout" role="status"></div>
+    </div>
+  </section>
+</main>
+<dialog id="details" aria-labelledby="info">
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="info">How it works</h2>
+  <p>Imagine an infinitely sensitive receiver at each star, ready to answer instantly. A radio wave travels one light-year in a year in a vacuum. In 20 years your signal could reach a star 20 light-years away. A reply could only have returned from 10 light-years away.</p>
+  <p>Amber shows how far your signal has traveled. Mint marks the smaller sphere of possible replies. The map starts at the Sun, standing in for Earth. Drag to turn it. A nearby dot on the screen could be far behind another in space.</p>
+  <p>The clock starts on January 1 of the year you choose. One year is 365.25 days. Dates are estimates. Stars are held still, distances are rounded, and signal strength is ignored. We know nothing here about listeners or life. No message is transmitted and your year stays in this tab.</p>
+  <p>The map uses 5,574 entries within 125 light-years from the <a href="https://github.com/astronexus/HYG-Database/tree/main/hyg">HYG Database v4.1</a> by David Nash / Astronexus. It’s an incomplete sample and counts individual components of multiple stars. I converted parsecs to light-years, rounded positions and shortened the fields. The <a href="stars.json">adapted data</a> retains the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license. The faint background sky is illustrative.</p>
+  <p>Further reading · <a href="https://science.nasa.gov/universe/cosmic-distances/">NASA on cosmic distances</a></p>
+</dialog>
+<noscript>Please enable JavaScript to explore the star map.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A neighborhood-by-neighborhood cost breakdown of Denver. Where the money goes, and who can still afford to live there.">
+  <meta property="og:title" content="The Cost of Denver — PUBLICWORKS">
+  <meta property="og:description" content="Denver's housing costs mapped by neighborhood. Rent and home prices, block by block.">
+  <meta name="theme-color" content="#D1D1D1">
+  <title>The Cost of Denver — PUBLICWORKS</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <style>
+    :root {
+      --bg:           #D1D1D1;
+      --text:         #0F0F0F;
+      --text-mid:     #6E6E6E;
+      --accent:       #0047FF;
+      --panel:        rgba(209, 209, 209, 0.93);
+      --panel-border: rgba(15, 15, 15, 0.12);
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-mono:    'IBM Plex Mono', 'SF Mono', monospace;
+      --header-h:     52px;
+      --sidebar-w:    300px;
+      --t:            180ms ease-out;
+
+      /* Heat map color tiers — cool to hot */
+      --tier1: #3B82F6;  /* blue     — cheapest  */
+      --tier2: #22C55E;  /* green               */
+      --tier3: #EAB308;  /* yellow              */
+      --tier4: #F97316;  /* orange              */
+      --tier5: #EF4444;  /* red      — priciest */
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--font-mono); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; border: none; background: none; font: inherit; color: inherit; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ── Map ─────────────────────────────── */
+    #map { position: fixed; inset: 0; }
+
+    /* ── Header ──────────────────────────── */
+    .header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .header-left { display: flex; align-items: center; gap: 0.875rem; }
+    .back-link { font-size: 0.6875rem; letter-spacing: 0.08em; color: var(--text-mid); transition: color var(--t); }
+    .back-link:hover { color: var(--accent); }
+    .hdivider { width: 1px; height: 14px; background: var(--panel-border); }
+    .header-title { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-mid); }
+
+    /* ── Mode toggle ─────────────────────── */
+    .mode-toggle { display: flex; border: 1px solid var(--panel-border); overflow: hidden; }
+    .mode-btn {
+      font-size: 0.5625rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.4rem 0.875rem;
+      color: var(--text-mid);
+      transition: all var(--t);
+    }
+    .mode-btn + .mode-btn { border-left: 1px solid var(--panel-border); }
+    .mode-btn.active { background: var(--text); color: var(--bg); }
+    .mode-btn:not(.active):hover { color: var(--accent); }
+
+    /* ── Sidebar ─────────────────────────── */
+    .sidebar {
+      position: fixed;
+      top: var(--header-h); left: 0; bottom: 0;
+      width: var(--sidebar-w);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-right: 1px solid var(--panel-border);
+    }
+    .sidebar-inner { flex: 1; overflow-y: auto; padding: 1.5rem 1.25rem 1rem; }
+    .sidebar-inner::-webkit-scrollbar { width: 3px; }
+    .sidebar-inner::-webkit-scrollbar-thumb { background: rgba(15,15,15,0.15); }
+
+    .sidebar-title {
+      font-family: var(--font-display);
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+    .sidebar-sub { font-size: 0.6875rem; color: var(--text-mid); line-height: 1.55; margin-bottom: 1.25rem; }
+    .sidebar-rule { height: 1px; background: var(--panel-border); margin-bottom: 1rem; }
+    .sidebar-label { font-size: 0.5rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-mid); margin-bottom: 0.5rem; }
+
+    /* ── Legend ──────────────────────────── */
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 1.25rem;
+    }
+    .legend-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.5625rem; color: var(--text-mid); }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ── Neighborhood list ───────────────── */
+    .n-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    .n-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.5rem 0.625rem;
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      transition: all var(--t);
+    }
+    .n-btn:hover { background: rgba(0,71,255,0.06); border-color: rgba(0,71,255,0.2); color: var(--accent); }
+    .n-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+    .n-btn.active .n-price { color: rgba(255,255,255,0.7); }
+    .n-name { flex: 1; }
+    .n-price { font-size: 0.5625rem; color: var(--text-mid); white-space: nowrap; letter-spacing: 0.04em; }
+    .n-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    .sidebar-foot { padding: 0.875rem 1.25rem; border-top: 1px solid var(--panel-border); }
+    .sidebar-foot-text { font-size: 0.5rem; color: var(--text-mid); letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.7; }
+
+    /* ── Detail panel ────────────────────── */
+    .detail-panel {
+      position: fixed;
+      top: var(--header-h);
+      right: 0;
+      bottom: 0;
+      width: 320px;
+      z-index: 50;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-left: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .detail-panel.open { transform: translateX(0); }
+
+    .detail-header {
+      padding: 1.25rem 1.25rem 1rem;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .detail-close {
+      font-size: 1rem;
+      color: var(--text-mid);
+      padding: 0.25rem;
+      line-height: 1;
+      transition: color var(--t);
+      flex-shrink: 0;
+    }
+    .detail-close:hover { color: var(--text); }
+
+    .detail-name {
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+    }
+    .detail-eyebrow {
+      font-size: 0.5rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-mid);
+      margin-bottom: 0.4rem;
+    }
+
+    .detail-body { flex: 1; overflow-y: auto; padding: 1.25rem; }
+    .detail-body::-webkit-scrollbar { width: 3px; }
+    .detail-body::-webkit-scrollbar-thumb { background: rgba(15,15,15,0.15); }
+
+    /* Price cards */
+    .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; margin-bottom: 1.25rem; }
+    .price-card {
+      padding: 0.875rem;
+      border: 1px solid var(--panel-border);
+      background: rgba(15,15,15,0.03);
+    }
+    .price-card.highlighted { border-color: var(--accent); background: rgba(0,71,255,0.04); }
+    .price-card-label { font-size: 0.4375rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-mid); margin-bottom: 0.3rem; }
+    .price-card-value { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
+    .price-card-sub { font-size: 0.4375rem; color: var(--text-mid); letter-spacing: 0.06em; margin-top: 0.2rem; }
+
+    /* Heat bar */
+    .heat-bar-wrap { margin-bottom: 1.25rem; }
+    .heat-bar-label { font-size: 0.4375rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-mid); margin-bottom: 0.375rem; }
+    .heat-bar {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right, var(--tier1), var(--tier2), var(--tier3), var(--tier4), var(--tier5));
+      position: relative;
+    }
+    .heat-marker {
+      position: absolute;
+      top: -3px;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      border: 2px solid white;
+      background: var(--text);
+      transform: translateX(-50%);
+      transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .heat-bar-ends { display: flex; justify-content: space-between; margin-top: 0.3rem; font-size: 0.4375rem; color: var(--text-mid); }
+
+    .detail-section-label {
+      font-size: 0.4375rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-mid);
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.375rem;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .detail-desc { font-size: 0.6875rem; color: var(--text); line-height: 1.6; margin-bottom: 1.25rem; }
+
+    .vibe-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 1.25rem; }
+    .vibe-tag {
+      font-size: 0.4375rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid var(--panel-border);
+      color: var(--text-mid);
+    }
+
+    .detail-fact { font-size: 0.6875rem; line-height: 1.6; color: var(--text-mid); margin-bottom: 1.25rem; }
+    .detail-fact strong { color: var(--text); font-weight: 500; }
+
+    /* ── Hint ────────────────────────────── */
+    .center-hint {
+      position: fixed;
+      top: 50%;
+      left: calc(50% + var(--sidebar-w) / 2);
+      transform: translate(-50%, -50%);
+      z-index: 40;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--t);
+    }
+    .center-hint.vis { opacity: 1; }
+    .hint-icon { font-size: 1.5rem; opacity: 0.2; margin-bottom: 0.5rem; }
+    .hint-text  { font-size: 0.6875rem; color: var(--text-mid); letter-spacing: 0.04em; }
+
+    /* ── Mobile sheet ────────────────────── */
+    .mobile-sheet {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 80;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--panel-border);
+      max-height: 55vh;
+      transform: translateY(calc(100% - 44px));
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .mobile-sheet.open { transform: translateY(0); }
+    .sheet-handle-row {
+      height: 44px;
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .sheet-handle { width: 24px; height: 2px; background: rgba(15,15,15,0.2); border-radius: 2px; }
+    .sheet-label  { font-size: 0.625rem; font-weight: 500; flex: 1; text-transform: uppercase; letter-spacing: 0.06em; }
+    .sheet-chevron { font-size: 0.5625rem; color: var(--text-mid); transition: transform var(--t); }
+    .mobile-sheet.open .sheet-chevron { transform: rotate(180deg); }
+    .sheet-content { flex: 1; overflow-y: auto; padding: 0 1rem 1rem; }
+    .sheet-content::-webkit-scrollbar { display: none; }
+
+    /* ── MapLibre overrides ──────────────── */
+    .maplibregl-ctrl-top-right  { display: none !important; }
+    .maplibregl-ctrl-top-left   { display: none !important; }
+    .maplibregl-ctrl-attrib     { font-size: 9px !important; }
+
+    /* ── Responsive ──────────────────────── */
+    @media (max-width: 700px) {
+      .sidebar, .header-title, .hdivider { display: none; }
+      .detail-panel { display: none; }
+      .center-hint { left: 50%; }
+    }
+    @media (min-width: 701px) { .mobile-sheet { display: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <a href="../../" class="back-link">← PUBLICWORKS</a>
+    <div class="hdivider"></div>
+    <span class="header-title">The Cost of Denver</span>
+  </div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btn-rent">Rent</button>
+    <button class="mode-btn"        id="btn-own">Buy</button>
+  </div>
+</header>
+
+<!-- Desktop Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-inner">
+    <h1 class="sidebar-title">What does Denver actually cost?</h1>
+    <p class="sidebar-sub">Neighborhood-by-neighborhood rent and home prices. Click any area to learn more.</p>
+    <div class="sidebar-rule"></div>
+
+    <p class="sidebar-label" style="margin-bottom:0.5rem;">Cost scale</p>
+    <div class="legend" id="legend"></div>
+
+    <div class="sidebar-rule"></div>
+    <p class="sidebar-label" id="sort-label">Sorted by avg rent — highest first</p>
+    <ul class="n-list" id="n-list-desktop"></ul>
+  </div>
+  <div class="sidebar-foot">
+    <p class="sidebar-foot-text">Data: Zillow, Apartment List, DMAR · 2024 estimates<br>Click a neighborhood to explore</p>
+  </div>
+</aside>
+
+<!-- Detail Panel -->
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-header">
+    <div>
+      <div class="detail-eyebrow" id="d-eyebrow">Neighborhood</div>
+      <div class="detail-name" id="d-name">—</div>
+    </div>
+    <button class="detail-close" id="detail-close" aria-label="Close">✕</button>
+  </div>
+  <div class="detail-body">
+    <div class="price-grid">
+      <div class="price-card" id="d-rent-card">
+        <div class="price-card-label">Avg Rent</div>
+        <div class="price-card-value" id="d-rent">—</div>
+        <div class="price-card-sub">per month</div>
+      </div>
+      <div class="price-card" id="d-home-card">
+        <div class="price-card-label">Median Home</div>
+        <div class="price-card-value" id="d-home">—</div>
+        <div class="price-card-sub">to purchase</div>
+      </div>
+    </div>
+
+    <div class="heat-bar-wrap">
+      <div class="heat-bar-label">Relative cost in Denver</div>
+      <div class="heat-bar">
+        <div class="heat-marker" id="d-heat-marker" style="left:50%"></div>
+      </div>
+      <div class="heat-bar-ends">
+        <span>Most affordable</span>
+        <span>Most expensive</span>
+      </div>
+    </div>
+
+    <p class="detail-section-label">The vibe</p>
+    <p class="detail-desc" id="d-desc">—</p>
+
+    <div class="vibe-tags" id="d-tags"></div>
+
+    <p class="detail-section-label">Who lives here</p>
+    <p class="detail-fact" id="d-demo">—</p>
+
+    <p class="detail-section-label">Known for</p>
+    <p class="detail-fact" id="d-known">—</p>
+  </div>
+</div>
+
+<!-- Center hint -->
+<div class="center-hint vis" id="center-hint">
+  <div class="hint-icon">🗺</div>
+  <div class="hint-text">Click a neighborhood to explore costs</div>
+</div>
+
+<!-- Mobile sheet -->
+<div class="mobile-sheet" id="mobile-sheet">
+  <div class="sheet-handle-row" id="sheet-toggle">
+    <div class="sheet-handle"></div>
+    <span class="sheet-label" id="sheet-label">Neighborhoods</span>
+    <span class="sheet-chevron">▲</span>
+  </div>
+  <div class="sheet-content" id="sheet-content">
+    <ul class="n-list" id="n-list-mobile"></ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     NEIGHBORHOOD DATA
+     Sources: Zillow, Apartment List, DMAR, ApartmentGuide 2024
+     All figures are estimates / research approximations.
+  ============================================================ */
+  const HOODS = [
+    {
+      id: 'cherry-creek',
+      name: 'Cherry Creek',
+      medianHome: 920000,
+      avgRent: 2450,
+      center: [-104.949, 39.715],
+      zoom: 14,
+      desc: "Denver's answer to Rodeo Drive. Cherry Creek North is where Range Rovers idle outside $22 grain bowls. The most expensive zip code in Denver by a mile — literally the kind of place where the coffee shop sells branded tote bags for $68.",
+      tags: ['Luxury', 'Walkable', 'Upscale dining', 'Zero grit'],
+      demo: "Affluent professionals, empty nesters who sold their Wash Park home and downsized into a $1.3M condo. The person in line ahead of you is definitely on their phone about their portfolio.",
+      knownFor: "The Cherry Creek Mall, Cherry Creek North's boutique strip, the highest property tax bills in Denver, and the monthly farmer's market that somehow has a wait list.",
+      poly: [[-104.9720, 39.7260], [-104.9280, 39.7260], [-104.9280, 39.7040], [-104.9720, 39.7040], [-104.9720, 39.7260]],
+    },
+    {
+      id: 'wash-park',
+      name: 'Washington Park',
+      medianHome: 875000,
+      avgRent: 2350,
+      center: [-104.969, 39.700],
+      zoom: 14,
+      desc: "The neighborhood every 30-something who moved to Denver aspires to. Victorian and Craftsman homes surrounding a genuinely perfect park. The American Dream, Denver edition — if your household makes over $180K.",
+      tags: ['Families', 'Joggers', 'Brunchers', 'Dog parks'],
+      demo: "Couples who bought in 2017, now sitting on $350K in equity and three dogs. Every Sunday morning looks like a REI catalog shoot.",
+      knownFor: "The park itself (boating, tennis, two lakes), the South Gaylord Street restaurant strip, and a 'starter home' that'll run you $900K.",
+      poly: [[-104.9860, 39.7130], [-104.9530, 39.7130], [-104.9530, 39.6860], [-104.9860, 39.6860], [-104.9860, 39.7130]],
+    },
+    {
+      id: 'lohi',
+      name: 'LoHi',
+      medianHome: 760000,
+      avgRent: 2150,
+      center: [-105.016, 39.762],
+      zoom: 14,
+      desc: "Lower Highlands went from industrial blocks to brunch capital of the western United States in about 10 years. The kind of neighborhood where the taco shop has a two-hour wait and everyone on the patio is working remote.",
+      tags: ['Young professionals', 'Brunch', 'Rooftop bars', 'Walkable'],
+      demo: "Tech workers, startup founders, people who say 'we manifested this apartment.' Average age: 31. Average weekend plans: deciding between three brunch spots.",
+      knownFor: "Avanti Food & Beverage, Root Down, a concentration of rooftop bars possibly higher than anywhere in the Mountain West, and proximity to the Highland Bridge.",
+      poly: [[-105.0350, 39.7760], [-104.9980, 39.7760], [-104.9980, 39.7510], [-105.0350, 39.7510], [-105.0350, 39.7760]],
+    },
+    {
+      id: 'highlands',
+      name: 'Highlands',
+      medianHome: 725000,
+      avgRent: 2100,
+      center: [-105.035, 39.752],
+      zoom: 14,
+      desc: "West Highland and Potter-Highlands have the Victorian homes, the indie coffee shops, and the food scene that made LoHi famous before LoHi got discovered. A little quieter. A little more 'we were here first.'",
+      tags: ['Victorian homes', 'Indie coffee', 'Established cool', 'Families'],
+      demo: "A mix of longtime Denver families who've been here 20 years, and new arrivals who couldn't afford LoHi. Both groups have great taste in restaurants.",
+      knownFor: "32nd Avenue's restaurant row, some of Denver's best-preserved Victorian architecture, and the fact that longtime residents will absolutely tell you it's better than LoHi.",
+      poly: [[-105.0580, 39.7660], [-105.0220, 39.7660], [-105.0220, 39.7390], [-105.0580, 39.7390], [-105.0580, 39.7660]],
+    },
+    {
+      id: 'sloans-lake',
+      name: "Sloan's Lake",
+      medianHome: 660000,
+      avgRent: 2000,
+      center: [-105.053, 39.755],
+      zoom: 14,
+      desc: "Denver's biggest lake surrounded by a neighborhood that's become one of the hottest real estate markets in the city. New development meets older ranch homes. The dog-to-person ratio rivals Washington Park.",
+      tags: ['Lakefront', 'Family-friendly', 'Up-and-coming', 'Outdoorsy'],
+      demo: "Young families priced out of Wash Park, couples with paddleboards, people training for their first triathlon. The lake hosts a genuinely competitive open-water swim community.",
+      knownFor: "Sloan's Lake Park (the largest park in Denver by acreage), the Prost Brewing biergarten, and a development boom that shows no signs of slowing.",
+      poly: [[-105.0800, 39.7700], [-105.0350, 39.7700], [-105.0350, 39.7430], [-105.0800, 39.7430], [-105.0800, 39.7700]],
+    },
+    {
+      id: 'lodo',
+      name: 'LoDo',
+      medianHome: 645000,
+      avgRent: 2100,
+      center: [-104.998, 39.750],
+      zoom: 14,
+      desc: "Lower Downtown is Denver's historic warehouse district turned nightlife hub. Coors Field anchors it. The 16th Street Mall bisects it. On game days it becomes a different city entirely.",
+      tags: ['Historic', 'Nightlife', 'Baseball', 'Condos'],
+      demo: "Single young professionals in high-rises, sports fans, people who describe their commute as 'I walk to work.' Denver's most transient neighborhood — people come and go with leases.",
+      knownFor: "Coors Field, the Union Station neighborhood, Larimer Square, and a bar scene that picks up at 5pm and doesn't stop until well past 2.",
+      poly: [[-105.0100, 39.7600], [-104.9750, 39.7600], [-104.9750, 39.7380], [-105.0100, 39.7380], [-105.0100, 39.7600]],
+    },
+    {
+      id: 'rino',
+      name: 'RiNo',
+      medianHome: 615000,
+      avgRent: 2000,
+      center: [-104.977, 39.770],
+      zoom: 14,
+      desc: "River North went from auto body shops to an arts district to a development site in roughly a decade. The murals are still there. The artists who painted them largely can't afford to live here anymore.",
+      tags: ['Art district', 'Breweries', 'Gentrified', 'Food halls'],
+      demo: "The neighborhood that attracted artists now primarily houses the people who like to be near where artists used to be. Tech workers, marketing professionals, people with excellent taste in coffee.",
+      knownFor: "The Denver Central Market, Odell Brewing, Great Divide Brewing, more murals per square mile than almost anywhere in the country, and rents that doubled between 2015 and 2022.",
+      poly: [[-104.9930, 39.7900], [-104.9580, 39.7900], [-104.9580, 39.7600], [-104.9930, 39.7600], [-104.9930, 39.7900]],
+    },
+    {
+      id: 'platt-park',
+      name: 'Platt Park',
+      medianHome: 630000,
+      avgRent: 1950,
+      center: [-104.980, 39.687],
+      zoom: 14,
+      desc: "South Pearl Street is everything Denver's food and retail scene aspires to: walkable, locally-owned, and low-key enough that you can get a table. The neighborhood behind it is quiet, well-kept, and increasingly unaffordable.",
+      tags: ['South Pearl', 'Walkable', 'Families', 'Farmers market'],
+      demo: "Young families, long-time Denver residents who moved south to escape Capitol Hill rents, people who do their grocery shopping at the Saturday farmer's market on Pearl.",
+      knownFor: "Denver's best farmer's market (South Pearl Street, Sundays), a restaurant row that punches above its weight, and a residential feel that Cherry Creek charges twice as much to approximate.",
+      poly: [[-104.9970, 39.7020], [-104.9620, 39.7020], [-104.9620, 39.6760], [-104.9970, 39.6760], [-104.9970, 39.7020]],
+    },
+    {
+      id: 'central-park',
+      name: 'Central Park',
+      medianHome: 580000,
+      avgRent: 1950,
+      center: [-104.873, 39.763],
+      zoom: 13,
+      desc: "Built on the old Stapleton airport site, Central Park is planned-community Denver: wide streets, pocket parks, and HOA documents. Impeccably clean. Everything is very, very new.",
+      tags: ['Master-planned', 'Families', 'New construction', 'Suburban feel'],
+      demo: "Young families from out of state who wanted suburban space with city access. CU Denver and DU grads who bought early. The average age is around 34, and everyone has a stroller.",
+      knownFor: "Stanley Marketplace (best food hall in Denver), the Central Park trail system, and the fact that it still surprises people how far east it is.",
+      poly: [[-104.9100, 39.7900], [-104.8380, 39.7900], [-104.8380, 39.7450], [-104.9100, 39.7450], [-104.9100, 39.7900]],
+    },
+    {
+      id: 'city-park',
+      name: 'City Park',
+      medianHome: 555000,
+      avgRent: 1850,
+      center: [-104.951, 39.745],
+      zoom: 14,
+      desc: "Denver's largest urban park (larger than Central Park in NYC) is surrounded by an increasingly desirable neighborhood. The zoo and the Museum of Nature & Science are your backyard — if you can afford the backyard.",
+      tags: ['Proximity to park', 'Zoo', 'Museum', 'Mid-range'],
+      demo: "A mixed bag: long-term renters, young buyers stretching their budget for proximity to the park, and a healthy number of professors and healthcare workers from nearby institutions.",
+      knownFor: "City Park itself, the free summer jazz festival, the Denver Zoo, and a location that puts you 10 minutes from both downtown and Park Hill.",
+      poly: [[-104.9700, 39.7600], [-104.9340, 39.7600], [-104.9340, 39.7340], [-104.9700, 39.7340], [-104.9700, 39.7600]],
+    },
+    {
+      id: 'baker',
+      name: 'Baker',
+      medianHome: 510000,
+      avgRent: 1800,
+      center: [-104.990, 39.720],
+      zoom: 14,
+      desc: "South Broadway (SoBo) is Denver's answer to Austin's South Congress — eclectic shops, dive bars that have been there forever, and record stores next to upscale restaurants. Baker has kept more of its soul than most.",
+      tags: ['Eclectic', 'South Broadway', 'Bars', 'Artists'],
+      demo: "A genuine mix: young creatives, longtime residents, people who've been in their apartment for a decade and are quietly terrified of lease renewal. One of Denver's more interesting demographic blends.",
+      knownFor: "The Mayan Theatre, South Broadway's stretch of vintage shops and bars, and being the neighborhood that people who couldn't afford Capitol Hill in 2015 moved to — and are now being priced out of themselves.",
+      poly: [[-105.0080, 39.7330], [-104.9780, 39.7330], [-104.9780, 39.7090], [-105.0080, 39.7090], [-105.0080, 39.7330]],
+    },
+    {
+      id: 'capitol-hill',
+      name: 'Capitol Hill',
+      medianHome: 450000,
+      avgRent: 1750,
+      center: [-104.970, 39.737],
+      zoom: 14,
+      desc: "Cap Hill is Denver's most densely populated neighborhood and the last major area with any real urban grit. The State Capitol is literally here. So are dive bars, punk venues, a thriving LGBTQ+ scene, and apartments that predate the housing boom.",
+      tags: ['Dense', 'LGBTQ+', 'Nightlife', 'Historic apartments'],
+      demo: "Students, young renters, artists, service industry workers, and a core of longtime residents who've watched the neighborhood slowly shift but held on. More diverse than almost anywhere in Denver.",
+      knownFor: "Colfax Avenue (once called the longest, wickedest street in America), the Fillmore Auditorium, Cheesman Park, and being the place where Denver still feels like a real city.",
+      poly: [[-104.9880, 39.7490], [-104.9540, 39.7490], [-104.9540, 39.7270], [-104.9880, 39.7270], [-104.9880, 39.7490]],
+    },
+    {
+      id: 'whittier',
+      name: 'Whittier',
+      medianHome: 500000,
+      avgRent: 1750,
+      center: [-104.962, 39.740],
+      zoom: 14.5,
+      desc: "A quiet residential neighborhood just east of Five Points and north of City Park, Whittier is where people who want walkability without paying Cherry Creek prices end up. Underrated. Genuinely pleasant.",
+      tags: ['Residential', 'Quiet', 'Walkable', 'Under the radar'],
+      demo: "Healthcare and education workers, young couples, people who tell their friends they live 'near City Park.' Stable, diverse, not yet on everyone's radar — which might be the point.",
+      knownFor: "City Park proximity, some of Denver's nicest single-family block faces, and being the kind of neighborhood that gets 'discovered' every few years and then forgotten again.",
+      poly: [[-104.9780, 39.7510], [-104.9480, 39.7510], [-104.9480, 39.7310], [-104.9780, 39.7310], [-104.9780, 39.7510]],
+    },
+    {
+      id: 'five-points',
+      name: 'Five Points',
+      medianHome: 430000,
+      avgRent: 1700,
+      center: [-104.974, 39.757],
+      zoom: 14.5,
+      desc: "Once called the 'Harlem of the West,' Five Points was Denver's historically Black neighborhood and jazz capital. Ella Fitzgerald, Miles Davis, and Duke Ellington all played here. Today it's caught in an intense gentrification wave that has fundamentally altered its character.",
+      tags: ['Historic', 'Gentrifying', 'Jazz heritage', 'Changing fast'],
+      demo: "A neighborhood in transition: longtime Black residents who've been here for generations alongside new arrivals, mostly white, drawn by proximity to downtown and relatively lower rents. The tension is real.",
+      knownFor: "The Rossonian Hotel (where the jazz legends stayed), a heritage that most new residents don't know exists, and a pace of development that's raising serious displacement concerns.",
+      poly: [[-104.9870, 39.7700], [-104.9590, 39.7700], [-104.9590, 39.7520], [-104.9870, 39.7520], [-104.9870, 39.7700]],
+    },
+    {
+      id: 'park-hill',
+      name: 'Park Hill',
+      medianHome: 480000,
+      avgRent: 1750,
+      center: [-104.923, 39.751],
+      zoom: 13.5,
+      desc: "Park Hill has long been one of Denver's most racially diverse and politically engaged neighborhoods. It's also been a site of contentious development battles — including a recent referendum over the future of a 155-acre golf course that divided the city.",
+      tags: ['Diverse', 'Established', 'Political', 'Family-oriented'],
+      demo: "One of Denver's most genuinely integrated neighborhoods. Long-term Black and Latino families alongside white professionals. The kind of place where neighbors actually know each other.",
+      knownFor: "The Park Hill Golf Course debate (became a statewide story), McNichols Civic Center Building, a strong neighborhood association, and some of Denver's most compelling architecture.",
+      poly: [[-104.9500, 39.7720], [-104.8980, 39.7720], [-104.8980, 39.7360], [-104.9500, 39.7360], [-104.9500, 39.7720]],
+    },
+    {
+      id: 'athmar-park',
+      name: 'Athmar Park',
+      medianHome: 390000,
+      avgRent: 1550,
+      center: [-105.013, 39.702],
+      zoom: 14,
+      desc: "Athmar Park is a working-class southwest Denver neighborhood with deep Latino roots. It's one of the most affordable neighborhoods in the city proper — for now. The proximity to downtown and the Platte River trail has development eyes on it.",
+      tags: ['Affordable', 'Latino community', 'Southwest Denver', 'Working-class'],
+      demo: "Multi-generational Latino families, working-class households, and a growing number of first-time buyers priced out elsewhere. The kind of neighborhood where the tamale shop has been in business for 30 years.",
+      knownFor: "Barnum Park, the Harvey Park area nearby, some of Denver's most authentic Mexican and Mexican-American food, and a community with enough history to resist casual redevelopment.",
+      poly: [[-105.0380, 39.7160], [-104.9990, 39.7160], [-104.9990, 39.6890], [-105.0380, 39.6890], [-105.0380, 39.7160]],
+    },
+    {
+      id: 'green-valley-ranch',
+      name: 'Green Valley Ranch',
+      medianHome: 400000,
+      avgRent: 1600,
+      center: [-104.763, 39.784],
+      zoom: 13,
+      desc: "Far northeast Denver, past DIA and past most of the 'Denver experience' that gets marketed. Green Valley Ranch is where Denver families who want space and newer construction go when everywhere else has priced them out.",
+      tags: ['Suburban', 'Far northeast', 'New construction', 'Space to breathe'],
+      demo: "Working families, essential workers, people who do a long commute in exchange for a three-bedroom. A disproportionate number of airport, distribution, and healthcare workers call this home.",
+      knownFor: "Proximity to DIA, newer housing stock that's actually possible to afford, and a commute to downtown that will humble you.",
+      poly: [[-104.8000, 39.8120], [-104.7350, 39.8120], [-104.7350, 39.7620], [-104.8000, 39.7620], [-104.8000, 39.8120]],
+    },
+    {
+      id: 'montbello',
+      name: 'Montbello',
+      medianHome: 355000,
+      avgRent: 1500,
+      center: [-104.817, 39.792],
+      zoom: 13,
+      desc: "Montbello is one of Denver's most underacknowledged neighborhoods — a majority-minority community in the far northeast with strong family roots and a history of being deprioritized in city planning. One of the most affordable areas still inside city limits.",
+      tags: ['Affordable', 'Majority-minority', 'Northeast Denver', 'Residential'],
+      demo: "Black and Latino families who've been here since the 70s and 80s when it was developed as one of Denver's first planned Black middle-class communities. A neighborhood with genuine roots and real community.",
+      knownFor: "Being one of the few places in Denver where home prices still feel attainable, the community's successful advocacy around I-70 reconstruction impacts, and a grocery access gap that's been an ongoing policy issue.",
+      poly: [[-104.8600, 39.8200], [-104.7880, 39.8200], [-104.7880, 39.7730], [-104.8600, 39.7730], [-104.8600, 39.8200]],
+    },
+    {
+      id: 'elyria-swansea',
+      name: 'Elyria-Swansea',
+      medianHome: 295000,
+      avgRent: 1350,
+      center: [-104.963, 39.790],
+      zoom: 14,
+      desc: "Sandwiched between the South Platte River and I-70, Elyria-Swansea is Denver's most industrial residential neighborhood. The I-70 expansion project has been both a source of jobs and a source of significant community harm and displacement pressure.",
+      tags: ['Industrial', 'Affordable', 'I-70 corridor', 'Changing'],
+      demo: "Working-class Latino families, newer immigrants, and the residents who've fought hardest against the I-70 project. A neighborhood that has absorbed a lot of the city's burden while receiving very little of its benefit.",
+      knownFor: "The contentious I-70 expansion (communities here fought the highway cover project for years), being one of the last truly affordable neighborhoods adjacent to downtown, and a resilience that frequently goes uncelebrated.",
+      poly: [[-104.9870, 39.8070], [-104.9380, 39.8070], [-104.9380, 39.7740], [-104.9870, 39.7740], [-104.9870, 39.8070]],
+    },
+    {
+      id: 'globeville',
+      name: 'Globeville',
+      medianHome: 285000,
+      avgRent: 1300,
+      center: [-104.993, 39.788],
+      zoom: 14,
+      desc: "Globeville is the most affordable neighborhood in Denver — and one of the most polluted, hemmed in by two interstate highways and a century of industrial use. Development pressure is finally arriving, which is a complicated thing here.",
+      tags: ['Most affordable', 'Industrial legacy', 'Environmental justice', 'Changing'],
+      demo: "Denver's lowest-income neighborhood by median income. Predominantly Latino, with a significant recent immigrant population. The community has been advocating for environmental remediation for decades.",
+      knownFor: "Being the lowest-priced area in city-proper Denver, significant environmental justice issues related to highway and industrial proximity, and a community that's seen several 'revitalization' plans come and go.",
+      poly: [[-105.0200, 39.8020], [-104.9740, 39.8020], [-104.9740, 39.7780], [-105.0200, 39.7780], [-105.0200, 39.8020]],
+    },
+  ];
+
+  /* ============================================================
+     PRICE TIERS
+  ============================================================ */
+  const TIERS = {
+    rent: [
+      { max: 1500,  color: '#3B82F6', label: 'Under $1,500/mo' },
+      { max: 1750,  color: '#22C55E', label: '$1,500–$1,750/mo' },
+      { max: 1950,  color: '#EAB308', label: '$1,750–$1,950/mo' },
+      { max: 2150,  color: '#F97316', label: '$1,950–$2,150/mo' },
+      { max: Infinity, color: '#EF4444', label: 'Over $2,150/mo' },
+    ],
+    buy: [
+      { max: 400000,    color: '#3B82F6', label: 'Under $400K' },
+      { max: 525000,    color: '#22C55E', label: '$400K–$525K' },
+      { max: 650000,    color: '#EAB308', label: '$525K–$650K' },
+      { max: 780000,    color: '#F97316', label: '$650K–$780K' },
+      { max: Infinity,  color: '#EF4444', label: 'Over $780K' },
+    ],
+  };
+
+  function getTierColor(hood, mode) {
+    const val = mode === 'rent' ? hood.avgRent : hood.medianHome;
+    const tiers = TIERS[mode];
+    return (tiers.find(t => val <= t.max) || tiers[tiers.length - 1]).color;
+  }
+
+  function getTierPct(hood, mode) {
+    const allVals = HOODS.map(h => mode === 'rent' ? h.avgRent : h.medianHome);
+    const min = Math.min(...allVals);
+    const max = Math.max(...allVals);
+    const val = mode === 'rent' ? hood.avgRent : hood.medianHome;
+    return (val - min) / (max - min);
+  }
+
+  /* ============================================================
+     STATE
+  ============================================================ */
+  let map       = null;
+  let mode      = 'rent';   // 'rent' | 'buy'
+  let activeId  = null;
+  let sheetOpen = false;
+
+  const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+
+  /* ============================================================
+     DOM
+  ============================================================ */
+  const $ = id => document.getElementById(id);
+
+  const $detail   = $('detail-panel');
+  const $hint     = $('center-hint');
+  const $sheet    = $('mobile-sheet');
+  const $sheetLbl = $('sheet-label');
+
+  /* ============================================================
+     FORMATTERS
+  ============================================================ */
+  function fmtRent(v)  { return '$' + v.toLocaleString() + '/mo'; }
+  function fmtHome(v)  {
+    if (v >= 1000000) return '$' + (v / 1000000).toFixed(2) + 'M';
+    if (v >= 1000)    return '$' + Math.round(v / 1000) + 'K';
+    return '$' + v.toLocaleString();
+  }
+
+  /* ============================================================
+     LEGEND
+  ============================================================ */
+  function buildLegend() {
+    const el = $('legend');
+    el.innerHTML = '';
+    TIERS[mode].forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'legend-row';
+      row.innerHTML = `<div class="legend-swatch" style="background:${t.color}"></div><span>${t.label}</span>`;
+      el.appendChild(row);
+    });
+  }
+
+  /* ============================================================
+     NEIGHBORHOOD LISTS
+  ============================================================ */
+  function buildLists() {
+    const sortedHoods = [...HOODS].sort((a, b) =>
+      mode === 'rent' ? b.avgRent - a.avgRent : b.medianHome - a.medianHome
+    );
+
+    $('sort-label').textContent = mode === 'rent'
+      ? 'Sorted by avg rent — highest first'
+      : 'Sorted by median home price — highest first';
+
+    [$('n-list-desktop'), $('n-list-mobile')].forEach(el => {
+      el.innerHTML = '';
+      sortedHoods.forEach(h => {
+        const color = getTierColor(h, mode);
+        const li  = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.className  = 'n-btn' + (h.id === activeId ? ' active' : '');
+        btn.dataset.id = h.id;
+        const priceStr = mode === 'rent' ? fmtRent(h.avgRent) : fmtHome(h.medianHome);
+        btn.innerHTML  = `
+          <div class="n-dot" style="background:${color}"></div>
+          <span class="n-name">${h.name}</span>
+          <span class="n-price">${priceStr}</span>`;
+        btn.addEventListener('click', () => pickHood(h.id));
+        li.appendChild(btn);
+        el.appendChild(li);
+      });
+    });
+  }
+
+  function syncListActive() {
+    document.querySelectorAll('.n-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.id === activeId);
+    });
+  }
+
+  /* ============================================================
+     DETAIL PANEL
+  ============================================================ */
+  function openDetail(hood) {
+    $('d-eyebrow').textContent = 'Denver, CO';
+    $('d-name').textContent    = hood.name;
+    $('d-rent').textContent    = fmtRent(hood.avgRent);
+    $('d-home').textContent    = fmtHome(hood.medianHome);
+
+    // Highlight the active mode's card
+    $('d-rent-card').className = 'd-rent-card price-card' + (mode === 'rent' ? ' highlighted' : '');
+    $('d-home-card').className = 'd-home-card price-card' + (mode === 'buy'  ? ' highlighted' : '');
+
+    // Heat bar position
+    const pct = getTierPct(hood, mode);
+    $('d-heat-marker').style.left = (pct * 100).toFixed(1) + '%';
+
+    $('d-desc').textContent  = hood.desc;
+    $('d-demo').innerHTML    = hood.demo;
+    $('d-known').innerHTML   = hood.knownFor;
+
+    const tagsEl = $('d-tags');
+    tagsEl.innerHTML = '';
+    hood.tags.forEach(tag => {
+      const span = document.createElement('span');
+      span.className = 'vibe-tag';
+      span.textContent = tag;
+      tagsEl.appendChild(span);
+    });
+
+    $detail.classList.add('open');
+    $hint.classList.remove('vis');
+  }
+
+  function closeDetail() {
+    $detail.classList.remove('open');
+    activeId = null;
+    syncListActive();
+    if (!activeId) $hint.classList.add('vis');
+  }
+
+  $('detail-close').addEventListener('click', closeDetail);
+
+  /* ============================================================
+     PICK NEIGHBORHOOD
+  ============================================================ */
+  function pickHood(id) {
+    const hood = HOODS.find(h => h.id === id);
+    if (!hood) return;
+
+    activeId = id;
+    syncListActive();
+    openDetail(hood);
+
+    // Fly map to neighborhood
+    if (map) {
+      map.flyTo({ center: hood.center, zoom: hood.zoom, duration: 800, essential: true });
+    }
+
+    // Mobile: close sheet
+    if (sheetOpen) toggleSheet(false);
+
+    // Highlight polygon
+    updateMapLayers();
+  }
+
+  /* ============================================================
+     MODE TOGGLE
+  ============================================================ */
+  function setMode(m) {
+    mode = m;
+    $('btn-rent').classList.toggle('active', m === 'rent');
+    $('btn-own').classList.toggle('active',  m === 'buy');
+    buildLegend();
+    buildLists();
+    updateMapLayers();
+
+    // Refresh open detail if there is one
+    if (activeId) {
+      const hood = HOODS.find(h => h.id === activeId);
+      if (hood) openDetail(hood);
+    }
+  }
+
+  $('btn-rent').addEventListener('click', () => setMode('rent'));
+  $('btn-own').addEventListener('click',  () => setMode('buy'));
+
+  /* ============================================================
+     MAP — MapLibre GL + OpenFreeMap (free, no API key)
+  ============================================================ */
+  function buildGeoJSON() {
+    return {
+      type: 'FeatureCollection',
+      features: HOODS.map(h => ({
+        type: 'Feature',
+        id:   h.id,
+        properties: {
+          id:        h.id,
+          name:      h.name,
+          color:     getTierColor(h, mode),
+          active:    h.id === activeId,
+        },
+        geometry: { type: 'Polygon', coordinates: [h.poly] },
+      })),
+    };
+  }
+
+  function updateMapLayers() {
+    if (!map || !map.getSource('hoods')) return;
+    map.getSource('hoods').setData(buildGeoJSON());
+  }
+
+  function initMap() {
+    map = new maplibregl.Map({
+      container: 'map',
+      style:     MAP_STYLE,
+      center:    [-104.960, 39.750],
+      zoom:      11.2,
+      minZoom:   9,
+      maxZoom:   18,
+    });
+
+    map.on('load', () => {
+      map.addSource('hoods', {
+        type: 'geojson',
+        data: buildGeoJSON(),
+      });
+
+      // Fill layer
+      map.addLayer({
+        id:     'hoods-fill',
+        type:   'fill',
+        source: 'hoods',
+        paint: {
+          'fill-color':   ['get', 'color'],
+          'fill-opacity': [
+            'case',
+            ['==', ['get', 'id'], activeId || ''],
+            0.80,
+            0.55,
+          ],
+        },
+      });
+
+      // Outline layer
+      map.addLayer({
+        id:     'hoods-outline',
+        type:   'line',
+        source: 'hoods',
+        paint: {
+          'line-color': [
+            'case',
+            ['==', ['get', 'id'], activeId || ''],
+            '#0F0F0F',
+            'rgba(15,15,15,0.3)',
+          ],
+          'line-width': [
+            'case',
+            ['==', ['get', 'id'], activeId || ''],
+            2.5,
+            1,
+          ],
+        },
+      });
+
+      // Label layer
+      map.addLayer({
+        id:     'hoods-label',
+        type:   'symbol',
+        source: 'hoods',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font':  ['Noto Sans Bold'],
+          'text-size':  11,
+          'text-max-width': 8,
+          'text-anchor': 'center',
+        },
+        paint: {
+          'text-color': '#0F0F0F',
+          'text-halo-color': 'rgba(255,255,255,0.85)',
+          'text-halo-width': 2,
+        },
+      });
+
+      // Click on fill
+      map.on('click', 'hoods-fill', e => {
+        const id = e.features[0].properties.id;
+        pickHood(id);
+      });
+
+      // Hover cursor
+      map.on('mouseenter', 'hoods-fill', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'hoods-fill', () => { map.getCanvas().style.cursor = ''; });
+
+      // Click background to deselect
+      map.on('click', e => {
+        const features = map.queryRenderedFeatures(e.point, { layers: ['hoods-fill'] });
+        if (!features.length && activeId) closeDetail();
+      });
+    });
+  }
+
+  /* ============================================================
+     MOBILE SHEET
+  ============================================================ */
+  function toggleSheet(force) {
+    sheetOpen = typeof force === 'boolean' ? force : !sheetOpen;
+    $sheet.classList.toggle('open', sheetOpen);
+    $sheetLbl.textContent = sheetOpen ? 'Neighborhoods ▾' : 'Neighborhoods';
+  }
+
+  $('sheet-toggle').addEventListener('click', () => toggleSheet());
+
+  /* ============================================================
+     INIT
+  ============================================================ */
+  buildLegend();
+  buildLists();
+  initMap();
+
+}());
+</script>
+</body>
+</html>

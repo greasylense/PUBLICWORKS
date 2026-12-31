@@ -1,92 +1,152 @@
 [
   {
-    "id": "invisible-borders",
-    "number": "010",
-    "name": "Draw Denver",
-    "description": "Draw where you think Denver's neighborhoods really exist — then see how the city sees itself",
+    "id": "signal",
+    "name": "Is Anybody Out There?",
+    "description": "Imagine you sent a radio signal into space the day you were born. Which stars could have answered by now?",
+    "type": "Story",
+    "number": "017",
     "status": "live",
-    "url": "projects/invisible-borders/",
-    "date": "2026-06"
+    "url": "projects/signal/",
+    "date": "2026-12"
+  },
+  {
+    "id": "sunlight",
+    "name": "A Year of Sunlight",
+    "description": "How much daylight would you gain by moving north? Trace the sun across 365 days and compare any two latitudes.",
+    "type": "Story",
+    "number": "016",
+    "status": "live",
+    "url": "projects/sunlight/",
+    "date": "2026-12"
+  },
+  {
+    "id": "traffic",
+    "name": "The Phantom Traffic Jam",
+    "description": "Brake one car on a circular road and watch the slowdown travel backward.",
+    "type": "Simulation",
+    "number": "015",
+    "status": "live",
+    "url": "projects/traffic/",
+    "date": "2026-12"
+  },
+  {
+    "id": "pixel-studio",
+    "number": "014",
+    "name": "Pixel Studio",
+    "description": "Stretch a sliver of a photo into a print, build a mosaic or experiment with moving images.",
+    "status": "live",
+    "url": "projects/pixel-studio/",
+    "date": "2026-10",
+    "type": "Tool"
+  },
+  {
+    "id": "guess-the-rent",
+    "number": "013",
+    "name": "Guess the Denver Rent",
+    "description": "Five clues, seven apartments. Guess the asking rent before the fees kick in.",
+    "status": "live",
+    "url": "projects/guess-the-rent/",
+    "date": "2026-07",
+    "type": "Game"
+  },
+  {
+    "id": "cost-of-denver",
+    "number": "011",
+    "name": "The Cost of Denver",
+    "description": "Compare rents and home prices across Denver neighborhoods, then explore who lives there.",
+    "status": "live",
+    "url": "projects/cost-of-denver/",
+    "date": "2026-06",
+    "type": "Map"
   },
   {
     "id": "average-american",
     "number": "009",
     "name": "Average American",
-    "description": "Interactive state-by-state portrait of the most statistically common resident — income, habits, identity, and more",
+    "description": "What does “average” look like where you live? Compare income, habits and demographics across states.",
     "status": "live",
     "url": "projects/average-american/",
-    "date": "2026-03"
+    "date": "2026-03",
+    "type": "Map"
   },
   {
     "id": "snow-day",
     "number": "008",
     "name": "Snow Day",
-    "description": "Who skis America — state-by-state skiing data, migration flows, and mountain obsession mapped",
+    "description": "Follow American skiers from their home states to the mountains.",
     "status": "live",
     "url": "projects/snow-day/",
-    "date": "2026-02"
+    "date": "2026-02",
+    "type": "Map"
   },
   {
     "id": "bend-oregon",
     "number": "007",
     "name": "Bend, OR",
-    "description": "Live dashboard for a city running on IPAs, vertical feet, and an unreasonable number of roundabouts",
+    "description": "Take the pulse of a city through its breweries, vertical feet and roundabouts.",
     "status": "live",
     "url": "projects/bend-oregon/",
-    "date": "2026-02"
+    "date": "2026-02",
+    "type": "Map"
   },
   {
     "id": "pulse-of-denver",
     "number": "006",
     "name": "Pulse of Denver",
-    "description": "Real-time diagnostic of a city running on craft beer, powder days, and misplaced ambition",
+    "description": "Check in on Denver through weather, craft beer and the pull of a powder day.",
     "status": "live",
     "url": "projects/pulse-of-denver/",
-    "date": "2026-02"
+    "date": "2026-02",
+    "type": "Map"
   },
   {
     "id": "ascii-effect",
     "number": "005",
     "name": "ASCII Effect",
-    "description": "Depth-aware ASCII filter with code syntax colors",
+    "description": "Turn depth into type with an ASCII filter inspired by syntax highlighting.",
     "status": "live",
     "url": "projects/ascii-effect/",
-    "date": "2026-02"
+    "date": "2026-02",
+    "type": "Tool"
   },
   {
     "id": "public-archive",
     "number": "004",
     "name": "The Public Archive",
-    "description": "Visual essay on humanity's data footprint",
+    "description": "An illustrated tour of the data we leave behind.",
     "status": "live",
     "url": "projects/public-archive/",
-    "date": "2026-01"
+    "date": "2026-01",
+    "type": "Story"
   },
   {
     "id": "one-in-eight-billion",
     "number": "003",
     "name": "One in 8 Billion",
-    "description": "Discover how unique you are among all of humanity",
+    "description": "Explore how common your traits are around the world.",
     "status": "live",
     "url": "projects/one-in-eight-billion/",
-    "date": "2026-01"
+    "date": "2026-01",
+    "type": "Story"
   },
   {
     "id": "grid-disruption",
     "number": "002",
     "name": "Grid Disruption",
-    "description": "Hand-tracking grid distortion experience",
+    "description": "Bend a digital grid with your hands using your camera.",
     "status": "live",
     "url": "projects/grid-disruption/",
-    "date": "2025-01"
+    "date": "2025-01",
+    "type": "Tool"
   },
   {
     "id": "landscape",
     "number": "001",
     "name": "Landscape",
-    "description": "Infinite glitch landscape collage generator",
+    "description": "Generate a shifting collage of glitched landscapes.",
     "status": "live",
     "url": "projects/landscape/",
-    "date": "2025-01"
+    "date": "2025-01",
+    "type": "Tool"
   }
 ]
