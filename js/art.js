@@ -1,3 +1,4 @@
+import { lakeside } from '../projects/draw-a-lake/print.js'
 import { landscape } from '../projects/signal/sky.js'
 
 const tau = Math.PI * 2
@@ -104,6 +105,7 @@ export function car(c,x,y,a,color,scale=1){
 }
 
 export function artwork(canvas,id){
+  if(id==='draw-a-lake')return lakeside(canvas)
   if(id==='signal')return landscape(canvas,true)
   if(id==='sunlight')return mountain(canvas)
   const c=canvas.getContext('2d'),rand=randomSource()

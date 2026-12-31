@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draw a Lake · PUBLICWORKS</title>
+<meta name="description" content="Draw a shape and find the Minnesota lake that looks most like it. Search 7,914 real shorelines with a doodle.">
+<meta name="theme-color" content="#fff7dc">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="../../" class="brand"><img src="../../assets/favicon.svg" width="28" height="28" alt="">PUBLICWORKS</a>
+  <button id="how">How it works</button>
+</header>
+<main>
+  <div class="copy">
+    <section id="intro">
+      <div class="eyebrow">Minnesota · Field guide Nº 01</div>
+      <h1>Draw a<br><i>Lake.</i></h1>
+      <p>Draw a shape in one stroke. Somewhere among <b>7,914 Minnesota lakes</b>, there’s a shoreline that looks like it.</p>
+      <div class="examples">
+        <span>Try a shape</span>
+        <button aria-label="Try a heart" title="Heart"></button>
+        <button aria-label="Try a crescent" title="Crescent"></button>
+        <button aria-label="Try a clover" title="Clover"></button>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <div class="eyebrow" id="rank"></div>
+      <h2 tabindex="-1" id="name"></h2>
+      <p id="where"></p>
+      <div class="choices" role="group" aria-label="Top three matches"></div>
+      <p id="fact"></p>
+      <div class="actions"><button id="reset">↺ Draw again</button><button id="save">Save print ↓</button></div>
+    </section>
+  </div>
+  <section class="board" aria-label="Sketchbook">
+    <div class="bar">
+      <span id="sheet">Field sketch</span>
+      <div id="views" hidden>
+        <button aria-pressed="true">Compare</button>
+        <button aria-pressed="false">Lake</button>
+        <button aria-pressed="false">Map</button>
+      </div>
+    </div>
+    <div class="paper">
+      <canvas id="pad" aria-label="Draw one closed loop with a pointer, or choose a sample shape using the buttons."></canvas>
+      <div id="hint">
+        <svg viewBox="0 0 220 190" aria-hidden="true">
+          <path d="M123 29C84 15 95 65 45 66S4 128 48 138S86 115 120 149S215 150 196 108S143 106 155 62Q161 36 123 29Z"/>
+        </svg>
+        <span>Start anywhere</span>
+      </div>
+    </div>
+    <div class="bar bottom">
+      <span id="message" role="status">Lift your pen to match</span>
+      <input id="zoom" hidden type="range" min="0" max="1000" value="0" aria-label="Map scale from lake to state">
+      <a id="external" hidden target="_blank" rel="noopener noreferrer">Open map ↗</a>
+    </div>
+  </section>
+</main>
+<canvas aria-hidden="true" id="scene"></canvas>
+<dialog aria-labelledby="title">
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="title">How it works</h2>
+  <p>I took the exterior shorelines of 7,914 named Minnesota lake shapes from the <a href="https://www2.census.gov/geo/tiger/TIGER2024/AREAWATER/">2024 U.S. Census Bureau TIGER/Line water files</a>. The backdrop on the map uses <a href="https://www2.census.gov/geo/tiger/GENZ2024/shp/">Census county boundaries</a>.</p>
+  <p>Your line closes when you lift your pen. I sample 48 equally spaced points around each outline, then slide, rotate and uniformly resize each lake to fit your sketch. No stretching or mirror flips.</p>
+  <p>From the 40 closest fits by point distance, I show the three with the most overlap. The percentage estimates the area the two shapes share divided by the total area they cover together.</p>
+  <p>Lake view turns the outline north up. Map view pulls back to show the other lakes in this collection. Drag the slider to explore the area in between. This sample includes lake polygons labeled “Lk” of about 10 acres or more, with small or incomplete shapes near the state border filtered out. Adjacent parts with matching names are joined. Some lakes are split or share a name. Acreage, shoreline lengths and locations are estimates from simplified maps. Islands are omitted from the drawing.</p>
+  <p>Made by <a href="../../about.html">Henry Ray</a>. Your sketch stays on your device.</p>
+</dialog>
+<noscript>This drawing tool needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -34,7 +34,7 @@ function feature(projects){
       const p = projects[index]
       document.querySelector('#title').textContent = p.name
       document.querySelector('#deck').textContent = p.description
-      document.querySelector('.cta').firstChild.textContent = ({signal:'Send a signal ',traffic:'Run the simulation '})[p.id] || 'Explore the story '
+      document.querySelector('.cta').firstChild.textContent = ({'draw-a-lake':'Find your lake ',signal:'Send a signal ',traffic:'Run the simulation '})[p.id] || 'Explore the story '
       document.querySelector('#cover').setAttribute('aria-label','Explore '+p.name)
       for(const a of document.querySelectorAll('.lead a')) a.href = p.url
       document.querySelector('.pager span').textContent = '0'+(index+1)+' / 0'+projects.length
@@ -43,10 +43,10 @@ function feature(projects){
   })
 }
 
-artwork(document.querySelector('#cover canvas'),'signal')
+artwork(document.querySelector('#cover canvas'),'draw-a-lake')
 fetch('data/projects.json').then(response=>response.json()).then(projects=>{
-  feature(projects.slice(0,3))
-  const lead = ['traffic','pixel-studio','guess-the-rent']
+  feature(projects.slice(0,4))
+  const lead = ['signal','traffic','pixel-studio']
   const order = id => lead.includes(id) ? lead.indexOf(id) : lead.length
   render(projects.sort((a,b)=>order(a.id)-order(b.id)))
 }).catch(()=>{

@@ -1,5 +1,15 @@
 [
   {
+    "id": "draw-a-lake",
+    "name": "Draw a Lake",
+    "description": "Draw a shape in one stroke. Which of 7,914 real Minnesota shorelines looks most like your doodle?",
+    "type": "Game",
+    "number": "018",
+    "status": "live",
+    "url": "projects/draw-a-lake/",
+    "date": "2026-12"
+  },
+  {
     "id": "signal",
     "name": "Is Anybody Out There?",
     "description": "Imagine you sent a radio signal into space the day you were born. Which stars could have answered by now?",
