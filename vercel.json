@@ -5,7 +5,6 @@
   "framework": null,
   "rewrites": [
     { "source": "/paywall-grader", "destination": "/projects/paywall-grader/paywall-grader.html" },
-    { "source": "/invisible-borders", "destination": "/projects/invisible-borders/index.html" },
     { "source": "/api/grade", "destination": "/api/grade.js" }
   ]
 }
